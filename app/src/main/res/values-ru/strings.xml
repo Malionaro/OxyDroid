@@ -616,4 +616,8 @@
     <string name="download_dlc_pick_go">Скачать</string>
     <string name="download_dlc_installing_of">Добавляю DLC… %1$d из %2$d МБ</string>
     <string name="download_dlc_installing_mb">Добавляю DLC… %1$d МБ</string>
+    <string name="mods_need_account_title">Скачать с аккаунтом Steam?</string>
+    <string name="mods_need_account_saved">%1$d мод(ов) не скачались анонимно: Steam может отдавать их только аккаунту, у которого есть игра. Попробовать ещё раз через сохранённый вход в Steam?</string>
+    <string name="mods_need_account_sign_in">%1$d мод(ов) не скачались анонимно: Steam может отдавать их только аккаунту, у которого есть игра. Введи логин и пароль Steam на этой странице и снова нажми «Скачать моды»: эти моды скачаются через твой аккаунт.</string>
+    <string name="mods_need_account_try">Через мой аккаунт</string>
 </resources>

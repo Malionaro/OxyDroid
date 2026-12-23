@@ -220,6 +220,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         return new SteamDownloadSpike(SteamLogin.credentials(null, username, password, false), workshopIds, listener);
     }
 
+    /** MODS mode with a ready sign-in: the Download tab's retry of mods the anonymous download missed. */
+    public static SteamDownloadSpike forMods(SteamLogin login, List<Long> workshopIds, Listener listener) {
+        return new SteamDownloadSpike(login, workshopIds, listener);
+    }
+
     /**
      * Steam Workshop items of Oxygen Not Included, with the player's account (the Workshop gives an
      * item's files only to an account that owns the game), installed straight into the mods of the

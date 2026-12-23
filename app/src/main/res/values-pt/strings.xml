@@ -623,4 +623,8 @@ Na nuvem: %2$s
     <string name="download_dlc_pick_go">Baixar</string>
     <string name="download_dlc_installing_of">Adicionando o DLC… %1$d de %2$d MB</string>
     <string name="download_dlc_installing_mb">Adicionando o DLC… %1$d MB</string>
+    <string name="mods_need_account_title">Baixar com sua conta Steam?</string>
+    <string name="mods_need_account_saved">%1$d mod(s) não foram baixados anonimamente: a Steam pode entregá-los só a uma conta que tenha o jogo. Tentar de novo com seu login Steam salvo?</string>
+    <string name="mods_need_account_sign_in">%1$d mod(s) não foram baixados anonimamente: a Steam pode entregá-los só a uma conta que tenha o jogo. Digite seu usuário e senha da Steam nesta página e toque em \"Baixar mods\" de novo: eles serão baixados com sua conta.</string>
+    <string name="mods_need_account_try">Com minha conta</string>
 </resources>

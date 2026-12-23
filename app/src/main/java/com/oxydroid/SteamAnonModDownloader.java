@@ -241,11 +241,12 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
                 if (!work.mkdirs()) { progress("✗ " + id + ": cannot create work dir"); skipped++; continue; }
 
                 try {
-                    if (downloadOne(cdn, id, work) && containsAboutXml(work)) {
+                    if (downloadOne(cdn, id, work) && hasFiles(work)) {
                         // Informative name: "<Mod Title>_<id>.zip" (id kept for uniqueness/traceability).
                         File zip = new File(downloadsDir, sanitizeFileName(lastTitle) + "_" + id + ".zip");
                         ZipUtil.zipDir(work, zip);
                         storage.publishToMediaIndex(zip, "application/zip");   // picker visibility
+                        SteamDownloadSpike.lastModZips.add(zip);              // Game page's "install into an instance"
                         progress("✓ " + id + " → " + zip.getAbsolutePath());
                         ok++;
                     } else {
@@ -523,16 +524,12 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         return s.isEmpty() ? "workshop" : s;
     }
 
-    private static boolean containsAboutXml(File dir) {
+    /** Any file at all under {@code dir} (an Oxygen Not Included mod has no fixed marker file). */
+    private static boolean hasFiles(File dir) {
         File[] kids = dir.listFiles();
         if (kids == null) return false;
         for (File f : kids) {
-            if (f.isDirectory()) {
-                if (new File(f, "About/About.xml").exists()) return true;
-                if (containsAboutXml(f)) return true;
-            } else if (f.getName().equalsIgnoreCase("About.xml")) {
-                return true;
-            }
+            if (f.isFile() || hasFiles(f)) return true;
         }
         return false;
     }

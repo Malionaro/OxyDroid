@@ -638,4 +638,8 @@ In the cloud: %2$s
     <string name="download_dlc_pick_go">Download</string>
     <string name="download_dlc_installing_of">Adding the DLC… %1$d of %2$d MB</string>
     <string name="download_dlc_installing_mb">Adding the DLC… %1$d MB</string>
+    <string name="mods_need_account_title">Download with your Steam account?</string>
+    <string name="mods_need_account_saved">%1$d mod(s) did not download anonymously: Steam may give them only to an account that owns the game. Try again with your saved Steam sign-in?</string>
+    <string name="mods_need_account_sign_in">%1$d mod(s) did not download anonymously: Steam may give them only to an account that owns the game. Enter your Steam username and password on this page, then tap \"Download mods\" again: these mod(s) will download with your account.</string>
+    <string name="mods_need_account_try">Try with my account</string>
 </resources>

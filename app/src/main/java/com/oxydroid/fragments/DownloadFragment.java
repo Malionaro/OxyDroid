@@ -50,6 +50,10 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     private EditText etInstance, etManifest, etModsIds, etModsBrowserId;
     /** The Steam account: typed, or the remembered one (SteamLogin), shared with Steam Cloud. */
     private SteamLoginPanel steamLogin;
+    /** Mods waiting for a try with the Steam account typed in above (offerModsWithAccount). */
+    private List<Long> pendingAccountMods;
+    /** The whole list in the mods field when that offer was accepted. */
+    private List<Long> pendingAccountList;
     private Button btnStart, btnModsStart, btnModsBrowser, btnCancel, btnDlcStart, btnDlcAdd, btnDlcFromZip, btnModsInstall;
     private View sectionDlc;
 
@@ -131,7 +135,8 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
             // Game and DLC sign in; Workshop mods are public links and need no sign-in. The
             // third-party browser download and RimWorld's content installer are not offered.
             sectionModsBrowser.setVisibility(View.GONE);
-            blockLogin.setVisibility(mods ? View.GONE : View.VISIBLE);
+            // On Mods only while missed mods wait for the player's account (offerModsWithAccount).
+            blockLogin.setVisibility(mods && pendingAccountMods == null ? View.GONE : View.VISIBLE);
             tvLoginNote.setVisibility(mods ? View.GONE : View.VISIBLE);
             btnInstallContent.setVisibility(View.GONE);
         });
@@ -307,6 +312,16 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
             etModsIds.setError(getString(R.string.workshop_ids_missing));
             return;
         }
+        // After "sign in and tap Download again" (offerModsWithAccount): the same list, or only mods
+        // from the missed ones, goes with the account. Any other list drops the offer and downloads
+        // anonymously as usual, so nobody has to sign in for other mods.
+        if (pendingAccountMods != null) {
+            List<Long> missed = pendingAccountMods;
+            if (missed.containsAll(ids)) { startModsWithAccount(ids); return; }
+            if (ids.equals(pendingAccountList) && ids.containsAll(missed)) { startModsWithAccount(missed); return; }
+            pendingAccountMods = null;
+            blockLogin.setVisibility(View.GONE);
+        }
         // Mods zip into the public /Download folder → needs All-files access on Android 11+.
         if (!StorageAccess.hasAllFilesAccess()) {
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
@@ -328,6 +343,59 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         st.setActive(dl);
         beginUi();
         new Thread(dl, "oxy-workshop-dl").start();
+    }
+
+    /**
+     * Mods the anonymous download did not get (Steam may give the Workshop depot's key only to an
+     * account that owns the game): offer one more try with the player's Steam account. With a saved
+     * sign-in that starts at once; without one the next tap of the mods' Download button uses the
+     * login typed in above for these mods.
+     */
+    private void offerModsWithAccount() {
+        final List<Long> ids = new ArrayList<>(com.oxydroid.WorkshopHttpDownloader.lastNeedAccount);
+        com.oxydroid.WorkshopHttpDownloader.lastNeedAccount.clear();
+        if (ids.isEmpty() || !isAdded()) return;
+        if (com.oxydroid.SteamLogin.saved(appCtx) != null) {
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
+                    .setTitle(R.string.mods_need_account_title)
+                    .setMessage(getString(R.string.mods_need_account_saved, ids.size()))
+                    .setPositiveButton(R.string.mods_need_account_try, (d, w) -> startModsWithAccount(ids))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
+                    .setTitle(R.string.mods_need_account_title)
+                    .setMessage(getString(R.string.mods_need_account_sign_in, ids.size()))
+                    .setPositiveButton(android.R.string.ok, (d, w) -> {
+                        pendingAccountMods = ids;
+                        pendingAccountList = WorkshopIds.parse(text(etModsIds));
+                        if (blockLogin == null) return;
+                        blockLogin.setVisibility(View.VISIBLE);   // hidden on the Mods tab otherwise
+                        blockLogin.post(() -> {
+                            if (blockLogin != null) blockLogin.requestRectangleOnScreen(
+                                    new android.graphics.Rect(0, 0, blockLogin.getWidth(), blockLogin.getHeight()));
+                        });
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+    }
+
+    /** The mods the anonymous download missed, with the player's account (SteamDownloadSpike's mods mode). */
+    private void startModsWithAccount(List<Long> ids) {
+        if (SteamDownloadState.get().isDownloading() || steamLogin == null) return;
+        com.oxydroid.SteamLogin login = steamLogin.takeLogin();
+        if (login == null) return;   // takeLogin already said what is missing
+        if (pendingAccountMods != null) {
+            pendingAccountMods = null;
+            if (sectionMods.getVisibility() == View.VISIBLE) blockLogin.setVisibility(View.GONE);
+        }
+        SteamDownloadState st = SteamDownloadState.get();
+        SteamDownloadSpike dl = SteamDownloadSpike.forMods(login, ids, st);
+        st.begin(appCtx, null);
+        st.setActive(dl);
+        beginUi();
+        new Thread(dl, "oxy-workshop-account-dl").start();
     }
 
     /** Under the download: the mod ZIPs it made, into an instance. */
@@ -507,6 +575,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         setControlsEnabled(true);
         if (btnDlcAdd != null) showDlcAdd();
         if (btnModsInstall != null) showModsInstall();
+        offerModsWithAccount();
         if (progress != null) progress.setVisibility(View.GONE);
         if (btnCancel != null) btnCancel.setVisibility(View.GONE);
         if (isAdded()) {
