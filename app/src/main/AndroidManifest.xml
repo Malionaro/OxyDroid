@@ -37,6 +37,7 @@
         android:name=".OxyDroidApplication"
         android:appCategory="game"
         android:largeHeap="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:extractNativeLibs="true"
         android:allowNativeHeapPointerTagging="false"
         android:allowBackup="true"

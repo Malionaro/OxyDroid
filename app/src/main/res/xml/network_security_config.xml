@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      Steam's content servers (CDN) can be plain HTTP: Steam China hands out such servers
+      (dl.steam.clngaa.com, issue #8). The downloader uses them only when Steam gives no HTTPS
+      server (SteamDownloadSpike.httpsFirst). Depot chunks are encrypted with the depot key and
+      checksummed regardless of transport; our own requests are all https by URL.
+
+      This must stay a base-config, with NO domain-config anywhere in this file. With any
+      per-domain entry Android's trust manager refuses the plain checkServerTrusted(chain, type)
+      call ("Domain specific configurations require that hostname aware checkServerTrusted is
+      used"), and that is the call JavaSteam's WebSocket client (Ktor CIO) makes: no Steam
+      sign-in connects at all (seen 2026-12-17; Zomdroid hit the same). Ktor checks the host
+      name itself.
+    -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

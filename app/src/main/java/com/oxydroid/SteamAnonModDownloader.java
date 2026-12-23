@@ -292,8 +292,8 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         }
 
         SteamContent content = steamClient.getHandler(SteamContent.class);
-        List<Server> servers = awaitDeferred(
-                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
+        List<Server> servers = SteamDownloadSpike.httpsFirst(awaitDeferred(
+                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
         if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
 
         long requestCode = awaitDeferred(

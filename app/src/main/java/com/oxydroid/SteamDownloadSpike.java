@@ -527,7 +527,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         int depot = app == null ? APP_ID : app.get("depots").get("workshopdepot").asInteger(APP_ID);
         byte[] key = getDepotKey(apps, depot, APP_ID);
         if (key == null) { progress("✗ no key for the Workshop depot — is the game owned on this account?"); return false; }
-        List<Server> servers = awaitDeferred(content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
+        List<Server> servers = httpsFirst(awaitDeferred(content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
         if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
         long requestCode = awaitDeferred(
                 content.getManifestRequestCode(depot, APP_ID, manifestGid, "public", null, GlobalScope.INSTANCE), 30000);
@@ -698,8 +698,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         }
 
         Client cdn = new Client(steamClient);
-        List<Server> servers = awaitDeferred(
-                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
+        List<Server> servers = httpsFirst(awaitDeferred(
+                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
         if (servers == null || servers.isEmpty()) { done("No CDN servers available."); running = false; return; }
 
         if (!dlcOnly) {
@@ -1309,6 +1309,26 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             progress(pct + "%  (" + (total / (1024 * 1024)) + " / " + (totalBytes / (1024 * 1024)) + " MB)");
             if (listener != null) listener.onPercent(pct);
         }
+    }
+
+    /**
+     * The CDN servers to use: only the HTTPS ones when Steam gave any. Steam China's servers can be
+     * plain HTTP (dl.steam.clngaa.com, issue #8), and Android refuses cleartext unless
+     * network_security_config allows the host; then the HTTP ones are all there is. Chunks are
+     * encrypted with the depot key and checksummed, so plain HTTP cannot slip in other content.
+     */
+    static List<Server> httpsFirst(List<Server> servers) {
+        if (servers == null || servers.isEmpty()) return servers;
+        List<Server> https = new ArrayList<>();
+        StringBuilder http = new StringBuilder();
+        for (Server s : servers) {
+            if (s.getProtocol() == Server.ConnectionProtocol.HTTPS) https.add(s);
+            else http.append(' ').append(s.getHost() != null ? s.getHost() : s.getVHost());
+        }
+        Log.i(TAG, "CDN servers: " + https.size() + " HTTPS, " + (servers.size() - https.size())
+                + " HTTP" + (http.length() > 0 ? " (" + http.toString().trim() + ")" : "")
+                + (https.isEmpty() ? ": using HTTP" : ""));
+        return https.isEmpty() ? servers : https;
     }
 
     private String cdnTokenFor(SteamContent content, int depot, Server s, Map<String, String> cache) {
