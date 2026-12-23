@@ -30,18 +30,14 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import in.dragonbra.javasteam.enums.EDepotFileFlag;
 import in.dragonbra.javasteam.enums.EResult;
 import in.dragonbra.javasteam.steam.cdn.Client;
-import in.dragonbra.javasteam.steam.cdn.Server;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo;
 import in.dragonbra.javasteam.steam.handlers.steamapps.SteamApps;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.DepotKeyCallback;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSProductInfoCallback;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSTokensCallback;
-import in.dragonbra.javasteam.steam.handlers.steamcontent.CDNAuthToken;
-import in.dragonbra.javasteam.steam.handlers.steamcontent.SteamContent;
 import in.dragonbra.javasteam.steam.handlers.steamuser.SteamUser;
 import in.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback;
 import in.dragonbra.javasteam.steam.steamclient.SteamClient;
@@ -49,9 +45,6 @@ import in.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackManager;
 import in.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback;
 import in.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback;
 import in.dragonbra.javasteam.types.AsyncJobMultiple;
-import in.dragonbra.javasteam.types.ChunkData;
-import in.dragonbra.javasteam.types.DepotManifest;
-import in.dragonbra.javasteam.types.FileData;
 import in.dragonbra.javasteam.util.log.DefaultLogListener;
 import in.dragonbra.javasteam.util.log.LogManager;
 
@@ -60,28 +53,23 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import kotlinx.coroutines.Deferred;
-import kotlinx.coroutines.GlobalScope;
 
 /**
  * ANONYMOUS in-app Workshop mod downloader (no Steam login). De-risked by SteamAnonModSpike: an
  * anonymous account CAN obtain the workshop depot key (confirmed keyLen=32 on RimWorld).
  *
  * App-AGNOSTIC: we read the mod's owning game from the item itself (GetPublishedFileDetails →
- * consumer_app_id), so this downloads ANY public Workshop item, not just RimWorld — same reach as the
- * ggntw browser path, but in-app and no login. (Items that require ownership return EResult != OK on
- * the depot key → those fall back to the ggntw browser path.)
+ * consumer_app_id). Items that require ownership return EResult != OK on the depot key, as Oxygen Not
+ * Included's do; WorkshopHttpDownloader then leaves them for a try with the player's account.
  *
  * <p><b>Why this is a manual SteamPipe download instead of JavaSteam's high-level DepotDownloader:</b>
  * DepotDownloader 1.8.0's {@code processPublishedFile} skips any item whose EWorkshopFileType isn't in
@@ -125,6 +113,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
     private volatile boolean running;
     private volatile boolean started;       // anonymous logon succeeded → real work began
     private int connectAttempts = 0;
+    private int reconnects = 0;
     private static final int MAX_CONNECT_ATTEMPTS = 5;
     private volatile Thread workerThread;   // the download thread (interrupted on cancel)
     private volatile boolean doneEmitted;   // ensure exactly one terminal onDone
@@ -205,12 +194,24 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
             done("Could not connect to Steam after " + connectAttempts
                     + " attempts. Check your connection and try again.");
         } else {
-            progress("Disconnected.");
+            // The files come from the content servers and do not need this connection: the workers go
+            // on, and it is only made again, for the next mod. downloadAll() ends the run.
+            if (reconnects >= MAX_CONNECT_ATTEMPTS) { progress("Connection to Steam lost."); return; }
+            reconnects++;
+            progress("Connection to Steam lost — reconnecting (" + reconnects + "/" + MAX_CONNECT_ATTEMPTS + ")...");
+            try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
+            if (running) steamClient.connect();
+            return;
         }
         running = false;
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
+        if (started) {   // reconnected while mods download
+            progress(cb.getResult() == EResult.OK ? "Reconnected to Steam."
+                    : "Steam did not take the logon again: " + cb.getResult());
+            return;
+        }
         if (cb.getResult() != EResult.OK) {
             done("Anonymous logon failed: " + cb.getResult());
             running = false;
@@ -250,14 +251,12 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
                         progress("✓ " + id + " → " + zip.getAbsolutePath());
                         ok++;
                     } else {
-                        progress("✗ " + id + " — nothing usable downloaded "
-                                + "(if it needs ownership, use the browser/ggntw option).");
+                        progress("✗ " + id + " — nothing downloaded.");
                         skipped++;
                     }
                 } catch (Throwable t) {
                     Log.e(TAG, "item " + id + " failed", t);
-                    progress("✗ " + id + " — " + describe(t)
-                            + " (if it needs ownership, use the browser/ggntw option).");
+                    progress("✗ " + id + " — " + describe(t));
                     skipped++;
                 }
                 deleteRecursive(work);
@@ -292,114 +291,10 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
             return false;
         }
 
-        SteamContent content = steamClient.getHandler(SteamContent.class);
-        List<Server> servers = SteamDownloadSpike.httpsFirst(awaitDeferred(
-                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
-        if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
-
-        long requestCode = awaitDeferred(
-                content.getManifestRequestCode(depot, appId, info.hcontentFile, "public", null,
-                        GlobalScope.INSTANCE), 30000);
-
-        // Try servers in order until one serves the manifest; remember which one worked.
-        DepotManifest manifest = null;
-        Exception lastErr = null;
-        Map<String, String> tokenCache = new HashMap<>();
-        int firstGood = -1;
-        for (int i = 0; i < servers.size(); i++) {
-            Server s = servers.get(i);
-            try {
-                manifest = cdn.downloadManifestFuture(depot, info.hcontentFile, requestCode, s,
-                        depotKey, null, cdnTokenFor(content, appId, depot, s, tokenCache))
-                        .get(90, TimeUnit.SECONDS);
-                firstGood = i;
-                break;
-            } catch (Exception e) {
-                lastErr = e;
-                Log.w(TAG, "manifest via " + s.getHost() + " failed: " + describe(e));
-            }
-        }
-        if (manifest == null) {
-            progress("✗ manifest download failed: " + describe(lastErr));
-            return false;
-        }
-
-        List<FileData> files = manifest.getFiles();
-        long totalBytes = 0;
-        for (FileData f : files) {
-            if (!f.getFlags().contains(EDepotFileFlag.Directory)) totalBytes += f.getTotalSize();
-        }
-        progress("manifest OK: " + files.size() + " entries, "
-                + (totalBytes / (1024 * 1024)) + " MB — downloading...");
-
-        // CDN edge nodes throw transient 503s under load; rotate across the server list and retry per chunk.
-        int serverIdx = Math.max(firstGood, 0);
-        long doneBytes = 0;
-        int lastPct = -1;
-        for (FileData f : files) {
-            if (!running) return false;
-            String rel = sanitizeRel(f.getFileName());
-            if (rel == null) continue;
-            File out = new File(work, rel);
-            if (f.getFlags().contains(EDepotFileFlag.Directory)) {
-                //noinspection ResultOfMethodCallIgnored
-                out.mkdirs();
-                continue;
-            }
-            File parent = out.getParentFile();
-            if (parent != null) //noinspection ResultOfMethodCallIgnored
-                parent.mkdirs();
-
-            try (RandomAccessFile raf = new RandomAccessFile(out, "rw")) {
-                if (f.getTotalSize() > 0) raf.setLength(f.getTotalSize());
-                for (ChunkData chunk : f.getChunks()) {
-                    if (!running) return false;
-                    // Buffer must be >= compressedLength (Future precondition); the decompressor writes
-                    // uncompressedLength. Tiny/incompressible chunks can store larger than raw → take max.
-                    byte[] dest = new byte[Math.max(chunk.getCompressedLength(), chunk.getUncompressedLength())];
-                    int written = -1;
-                    Exception chunkErr = null;
-                    int tries = Math.min(Math.max(servers.size(), 4), 8);
-                    for (int t = 0; t < tries && written < 0; t++) {
-                        Server s = servers.get(serverIdx % servers.size());
-                        try {
-                            written = cdn.downloadDepotChunkFuture(depot, chunk, s, dest, depotKey, null,
-                                    cdnTokenFor(content, appId, depot, s, tokenCache)).get(180, TimeUnit.SECONDS);
-                        } catch (Exception e) {
-                            chunkErr = e;
-                            Log.w(TAG, "chunk via " + s.getHost() + " failed (try " + (t + 1) + "): " + describe(e));
-                            serverIdx++;                 // rotate to the next CDN server
-                            Thread.sleep(400);
-                        }
-                    }
-                    if (written < 0) {
-                        throw chunkErr != null ? chunkErr : new java.io.IOException("chunk download failed");
-                    }
-                    raf.seek(chunk.getOffset());
-                    raf.write(dest, 0, written);
-                    doneBytes += written;
-                    int pct = totalBytes > 0 ? (int) (doneBytes * 100 / totalBytes) : 0;
-                    if (pct != lastPct) { percent(pct); lastPct = pct; }
-                }
-            }
-        }
-        progress("content fetched (" + (doneBytes / (1024 * 1024)) + " MB)");
-        return true;
-    }
-
-    /** CDN auth token is optional for public content; fetch best-effort + cache per host, null on failure. */
-    private String cdnTokenFor(SteamContent content, int appId, int depot, Server s, Map<String, String> cache) {
-        String host = s.getHost() != null ? s.getHost() : s.getVHost();
-        if (host == null) return null;
-        if (cache.containsKey(host)) return cache.get(host);
-        String token = null;
-        try {
-            CDNAuthToken tok = awaitDeferred(
-                    content.getCDNAuthToken(appId, depot, host, GlobalScope.INSTANCE), 15000);
-            if (tok != null && tok.getResult() == EResult.OK) token = tok.getToken();
-        } catch (Throwable ignored) { /* public content usually doesn't need a token */ }
-        cache.put(host, token);
-        return token;
+        return new WorkshopContent(steamClient, appId, depot, depotKey, () -> running, new WorkshopContent.Progress() {
+            @Override public void line(String message) { SteamAnonModDownloader.this.progress(message); }
+            @Override public void percent(int percent) { SteamAnonModDownloader.this.percent(percent); }
+        }).download(info.hcontentFile, work);
     }
 
     /** Get the AES depot key anonymously (proven viable for workshop depots). */
@@ -506,7 +401,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
     }
 
     /** Normalize a manifest path and reject traversal/absolute escapes. */
-    private static String sanitizeRel(String name) {
+    static String sanitizeRel(String name) {
         if (name == null) return null;
         String rel = name.replace('\\', '/');
         while (rel.startsWith("/")) rel = rel.substring(1);

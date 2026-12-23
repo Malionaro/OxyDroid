@@ -23,6 +23,9 @@ def gitBuildId = { ->
 }()
 
 android {
+    // android.util.Log and the like do nothing in the unit tests instead of throwing.
+    testOptions { unitTests.returnDefaultValues = true }
+
     namespace 'com.oxydroid'
     compileSdk 35
     // Pin the exact NDK the working build used; r27 supports 16 KB page size when

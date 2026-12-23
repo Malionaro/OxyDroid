@@ -2,13 +2,9 @@ package com.oxydroid;
 
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 
 import in.dragonbra.javasteam.depotdownloader.DepotDownloader;
 import in.dragonbra.javasteam.depotdownloader.IDownloadListener;
-import in.dragonbra.javasteam.depotdownloader.data.AppItem;
-import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
-import in.dragonbra.javasteam.depotdownloader.data.PubFileItem;
 import in.dragonbra.javasteam.enums.EDepotFileFlag;
 import in.dragonbra.javasteam.enums.EResult;
 import in.dragonbra.javasteam.steam.cdn.Client;
@@ -172,6 +168,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private volatile boolean cancelled;            // user requested cancel
     private volatile boolean doneEmitted;          // ensure exactly one terminal onDone
     private volatile boolean downloadStarted;     // a download attempt is queued/running this connection
+    private static final int MAX_MOD_RECONNECTS = 5;
+    private int modReconnects;
     private volatile boolean downloadInProgress;   // a DepotDownloader is actively running
     private volatile boolean downloadCompleted;    // succeeded — stop everything
     private volatile Throwable lastError;          // set by onDownloadFailed; checked after awaitCompletion
@@ -373,6 +371,16 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     private void onDisconnected(DisconnectedCallback cb) {
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
+        // Mods being downloaded: the files come from the content servers and do not need this
+        // connection, so the workers go on. It is only made again, for the next mod in the list.
+        if (workshopIds != null && downloadInProgress && !cb.isUserInitiated() && !cancelled) {
+            if (modReconnects >= MAX_MOD_RECONNECTS || !login.hasToken()) { progress("Connection to Steam lost."); return; }
+            modReconnects++;
+            progress("Connection to Steam lost — reconnecting (" + modReconnects + "/" + MAX_MOD_RECONNECTS + ")...");
+            try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
+            if (running) steamClient.connect();
+            return;
+        }
         // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
                 || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)) {
@@ -392,6 +400,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
+        if (workshopIds != null && downloadInProgress) {   // reconnected while mods download
+            progress(cb.getResult() == EResult.OK ? "Reconnected to Steam."
+                    : "Steam did not take the sign-in again: " + cb.getResult());
+            return;
+        }
         if (cb.getResult() != EResult.OK) {
             done(login.logonRejected(cb.getResult()));
             running = false;
@@ -527,67 +540,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      */
     private boolean downloadWorkshopItem(long manifestGid, File work) throws Exception {
         SteamApps apps = steamClient.getHandler(SteamApps.class);
-        SteamContent content = steamClient.getHandler(SteamContent.class);
         KeyValue app = appInfo();
         int depot = app == null ? APP_ID : app.get("depots").get("workshopdepot").asInteger(APP_ID);
         byte[] key = getDepotKey(apps, depot, APP_ID);
         if (key == null) { progress("✗ no key for the Workshop depot — is the game owned on this account?"); return false; }
-        List<Server> servers = httpsFirst(awaitDeferred(content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
-        if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
-        long requestCode = awaitDeferred(
-                content.getManifestRequestCode(depot, APP_ID, manifestGid, "public", null, GlobalScope.INSTANCE), 30000);
-        Client cdn = new Client(steamClient);
-        Map<String, String> tokens = new HashMap<>();
-        DepotManifest manifest = null;
-        Exception lastErr = null;
-        int cursor = 0;
-        for (int i = 0; i < servers.size() && manifest == null; i++) {
-            Server srv = servers.get(i);
-            try {
-                manifest = cdn.downloadManifestFuture(depot, manifestGid, requestCode, srv, key, null,
-                        cdnTokenFor(content, depot, srv, tokens)).get(90, TimeUnit.SECONDS);
-                cursor = i;
-            } catch (Exception e) {
-                lastErr = e;
-                Log.w(TAG, "workshop manifest via " + srv.getHost() + " failed: " + describe(e));
-            }
-        }
-        if (manifest == null) { progress("✗ manifest download failed: " + describe(lastErr)); return false; }
-        for (FileData f : manifest.getFiles()) {
-            if (!running) return false;
-            String rel = sanitizeRel(f.getFileName());
-            if (rel == null) continue;
-            File out = new File(work, rel);
-            if (f.getFlags().contains(EDepotFileFlag.Directory)) { //noinspection ResultOfMethodCallIgnored
-                out.mkdirs(); continue; }
-            File parent = out.getParentFile();
-            if (parent != null) //noinspection ResultOfMethodCallIgnored
-                parent.mkdirs();
-            try (RandomAccessFile raf = new RandomAccessFile(out, "rw")) {
-                raf.setLength(f.getTotalSize());
-                for (ChunkData chunk : f.getChunks()) {
-                    byte[] dest = new byte[Math.max(chunk.getCompressedLength(), chunk.getUncompressedLength())];
-                    int written = -1;
-                    Exception chunkErr = null;
-                    for (int t = 0; t < MAX_CHUNK_TRIES && written < 0; t++) {
-                        if (!running) return false;
-                        Server srv = servers.get(Math.floorMod(cursor++, servers.size()));
-                        try {
-                            written = cdn.downloadDepotChunkFuture(depot, chunk, srv, dest, key, null,
-                                    cdnTokenFor(content, depot, srv, tokens)).get(120, TimeUnit.SECONDS);
-                        } catch (Exception e) {
-                            chunkErr = e;
-                            Log.w(TAG, "workshop chunk via " + srv.getHost() + " failed: " + describe(e));
-                            try { Thread.sleep(500L); } catch (InterruptedException ie) { return false; }
-                        }
-                    }
-                    if (written < 0) throw chunkErr != null ? chunkErr : new java.io.IOException("chunk download failed");
-                    raf.seek(chunk.getOffset());
-                    raf.write(dest, 0, written);
-                }
-            }
-        }
-        return true;
+        return new WorkshopContent(steamClient, APP_ID, depot, key, () -> running, new WorkshopContent.Progress() {
+            @Override public void line(String message) { progress(message); }
+            @Override public void percent(int percent) { if (listener != null) listener.onPercent(percent); }
+        }).download(manifestGid, work);
     }
 
     /** True if {@code dir} holds at least one file besides DepotDownloader's own state. */
@@ -703,8 +663,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         }
 
         Client cdn = new Client(steamClient);
-        List<Server> servers = httpsFirst(awaitDeferred(
-                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000));
+        CdnServers servers = CdnServers.fetch(content);
         if (servers == null || servers.isEmpty()) { done("No CDN servers available."); running = false; return; }
 
         if (!dlcOnly) {
@@ -747,7 +706,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * Returns false when it stopped with its own terminal message (no key, no manifest, cancelled,
      * manifest only); a failed chunk throws, for the download's retry.
      */
-    private boolean downloadDepot(SteamApps apps, SteamContent content, Client cdn, List<Server> servers,
+    private boolean downloadDepot(SteamApps apps, SteamContent content, Client cdn, CdnServers servers,
                                   int depot, long gid, File outDir, boolean game) throws Exception {
         currentDepot = depot;
         byte[] depotKey = getDepotKey(apps, depot, APP_ID);
@@ -761,22 +720,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 content.getManifestRequestCode(depot, APP_ID, gid, "public", null, GlobalScope.INSTANCE), 30000);
 
         Map<String, String> tokenCache = new HashMap<>();   // CDN tokens are per depot
-        DepotManifest manifest = null;
-        Exception lastErr = null;
-        int serverIdx = 0;
-        for (int i = 0; i < servers.size(); i++) {
-            Server srv = servers.get(i);
-            try {
-                manifest = cdn.downloadManifestFuture(depot, gid, requestCode, srv, depotKey, null,
-                        cdnTokenFor(content, depot, srv, tokenCache)).get(120, TimeUnit.SECONDS);
-                serverIdx = i;
-                break;
-            } catch (Exception e) {
-                lastErr = e;
-                Log.w(TAG, "manifest of " + depot + " via " + srv.getHost() + " failed: " + describe(e));
-            }
+        DepotManifest manifest;
+        try {
+            manifest = servers.firstAnswer("manifest of " + depot, () -> running, srv ->
+                    cdn.downloadManifestFuture(depot, gid, requestCode, srv, depotKey, null,
+                            cdnTokenFor(content, depot, srv, tokenCache)).get(120, TimeUnit.SECONDS));
+        } catch (Exception e) {
+            done("Manifest download failed: " + describe(e)); running = false; return false;
         }
-        if (manifest == null) { done("Manifest download failed: " + describe(lastErr)); running = false; return false; }
 
         List<FileData> files = manifest.getFiles();
         long totalBytes = 0;
@@ -806,7 +757,6 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         Set<String> doneSet = loadDoneSet(doneListFile);
 
         final AtomicLong doneBytes = new AtomicLong(0);
-        final AtomicInteger serverCursor = new AtomicInteger(serverIdx);
         final AtomicInteger lastPct = new AtomicInteger(-1);
         final AtomicLong lastEmit = new AtomicLong(0);
         final AtomicReference<Throwable> firstError = new AtomicReference<>();
@@ -829,7 +779,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
         final long fTotal = totalBytes;
         final byte[] fKey = depotKey;
-        final List<Server> fServers = servers;
+        final CdnServers fServers = servers;
         final Client fCdn = cdn;
         final SteamContent fContent = content;
         final Map<String, String> fTokens = tokenCache;
@@ -851,7 +801,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                         ChunkJob job = chunks.poll();
                         if (job != null) {
                             downloadChunk(job, open, fDoneList, fCdn, fContent, fServers, fKey, fTokens,
-                                    serverCursor, doneBytes, fTotal, lastPct, lastEmit);
+                                    doneBytes, fTotal, lastPct, lastEmit);
                             continue;
                         }
                         // Counted before the poll: a file being opened still brings chunks, and a
@@ -904,7 +854,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * the game. The owned DLCs whose content is in place are written to the instance's DLC list
      * (GameInstance.DLC_LIST), which the launch hands to the game's Steam stand-in. Returns a summary.
      */
-    private String downloadDlcs(SteamApps apps, SteamContent content, Client cdn, List<Server> servers,
+    private String downloadDlcs(SteamApps apps, SteamContent content, Client cdn, CdnServers servers,
                                 File outDir) throws Exception {
         KeyValue app = appInfo();
         if (app == null) { progress("DLCs: the game's Steam data could not be read; skipped."); return "not checked"; }
@@ -1080,7 +1030,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * two can differ, which is said in the log. Throws when the file cannot be had: without it the
      * game stops at its first simulation step, so the download must not report success.
      */
-    private void fetchMacSimDll(SteamApps apps, SteamContent content, Client cdn, List<Server> servers,
+    private void fetchMacSimDll(SteamApps apps, SteamContent content, Client cdn, CdnServers servers,
                                 File outDir) throws Exception {
         progress("Simulation library: macOS depot " + MAC_DEPOT + "…");
         long gid = resolveManifestGid(MAC_DEPOT);
@@ -1093,19 +1043,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         long requestCode = awaitDeferred(
                 content.getManifestRequestCode(MAC_DEPOT, APP_ID, gid, "public", null, GlobalScope.INSTANCE), 30000);
         Map<String, String> tokens = new HashMap<>();   // CDN tokens are per depot: not the Linux cache
-        DepotManifest manifest = null;
-        Exception lastErr = null;
-        for (Server srv : servers) {
-            try {
-                manifest = cdn.downloadManifestFuture(MAC_DEPOT, gid, requestCode, srv, key, null,
-                        cdnTokenFor(content, MAC_DEPOT, srv, tokens)).get(120, TimeUnit.SECONDS);
-                break;
-            } catch (Exception e) {
-                lastErr = e;
-                Log.w(TAG, "macOS manifest via " + srv.getHost() + " failed: " + describe(e));
-            }
+        DepotManifest manifest;
+        try {
+            manifest = servers.firstAnswer("macOS manifest", () -> running, srv ->
+                    cdn.downloadManifestFuture(MAC_DEPOT, gid, requestCode, srv, key, null,
+                            cdnTokenFor(content, MAC_DEPOT, srv, tokens)).get(120, TimeUnit.SECONDS));
+        } catch (Exception e) {
+            throw new java.io.IOException("macOS manifest download failed: " + describe(e), e);
         }
-        if (manifest == null) throw new java.io.IOException("macOS manifest download failed: " + describe(lastErr));
 
         FileData wanted = null;
         for (FileData f : manifest.getFiles()) {
@@ -1122,19 +1067,22 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         File tmp = new File(parent, target.getName() + ".part");
         try (RandomAccessFile raf = new RandomAccessFile(tmp, "rw")) {
             raf.setLength(wanted.getTotalSize());
-            int cursor = 0;
             for (ChunkData chunk : wanted.getChunks()) {
                 byte[] dest = new byte[Math.max(chunk.getCompressedLength(), chunk.getUncompressedLength())];
                 int written = -1;
                 Exception chunkErr = null;
                 for (int t = 0; t < MAX_CHUNK_TRIES && written < 0; t++) {
                     if (!running) return;
-                    Server srv = servers.get(Math.floorMod(cursor++, servers.size()));
+                    Server srv = servers.next(t);
                     try {
                         written = cdn.downloadDepotChunkFuture(MAC_DEPOT, chunk, srv, dest, key, null,
                                 cdnTokenFor(content, MAC_DEPOT, srv, tokens)).get(120, TimeUnit.SECONDS);
+                        servers.succeeded(srv);
+                    } catch (InterruptedException cancelled) {
+                        return;
                     } catch (Exception e) {
                         chunkErr = e;
+                        servers.failed(srv, e);
                         Log.w(TAG, "SimDLL chunk via " + srv.getHost() + " failed: " + describe(e));
                     }
                 }
@@ -1262,8 +1210,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     /** One chunk, written at its offset. Runs on a pool thread. */
     private void downloadChunk(ChunkJob job, Set<OpenFile> open, File doneListFile, Client cdn,
-                               SteamContent content, List<Server> servers, byte[] depotKey,
-                               Map<String, String> tokenCache, AtomicInteger serverCursor,
+                               SteamContent content, CdnServers servers, byte[] depotKey,
+                               Map<String, String> tokenCache,
                                AtomicLong doneBytes, long totalBytes,
                                AtomicInteger lastPct, AtomicLong lastEmit) throws Exception {
         ChunkData chunk = job.chunk;
@@ -1274,12 +1222,16 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             if (!running) return;
             // Round-robin per attempt: sticky servers would point every worker at one edge
             // node, and a retry would land on the node that just failed.
-            Server srv = servers.get(Math.floorMod(serverCursor.getAndIncrement(), servers.size()));
+            Server srv = servers.next(t);
             try {
                 written = cdn.downloadDepotChunkFuture(currentDepot, chunk, srv, dest, depotKey, null,
                         cdnTokenFor(content, currentDepot, srv, tokenCache)).get(120, TimeUnit.SECONDS);
+                servers.succeeded(srv);
+            } catch (InterruptedException cancelled) {
+                return;
             } catch (Exception e) {
                 chunkErr = e;
+                servers.failed(srv, e);
                 Log.w(TAG, "chunk via " + srv.getHost() + " failed (try " + (t + 1) + "/"
                         + MAX_CHUNK_TRIES + "): " + describe(e));
                 long now = System.currentTimeMillis();
@@ -1314,26 +1266,6 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             progress(pct + "%  (" + (total / (1024 * 1024)) + " / " + (totalBytes / (1024 * 1024)) + " MB)");
             if (listener != null) listener.onPercent(pct);
         }
-    }
-
-    /**
-     * The CDN servers to use: only the HTTPS ones when Steam gave any. Steam China's servers can be
-     * plain HTTP (dl.steam.clngaa.com, issue #8), and Android refuses cleartext unless
-     * network_security_config allows the host; then the HTTP ones are all there is. Chunks are
-     * encrypted with the depot key and checksummed, so plain HTTP cannot slip in other content.
-     */
-    static List<Server> httpsFirst(List<Server> servers) {
-        if (servers == null || servers.isEmpty()) return servers;
-        List<Server> https = new ArrayList<>();
-        StringBuilder http = new StringBuilder();
-        for (Server s : servers) {
-            if (s.getProtocol() == Server.ConnectionProtocol.HTTPS) https.add(s);
-            else http.append(' ').append(s.getHost() != null ? s.getHost() : s.getVHost());
-        }
-        Log.i(TAG, "CDN servers: " + https.size() + " HTTPS, " + (servers.size() - https.size())
-                + " HTTP" + (http.length() > 0 ? " (" + http.toString().trim() + ")" : "")
-                + (https.isEmpty() ? ": using HTTP" : ""));
-        return https.isEmpty() ? servers : https;
     }
 
     private String cdnTokenFor(SteamContent content, int depot, Server s, Map<String, String> cache) {

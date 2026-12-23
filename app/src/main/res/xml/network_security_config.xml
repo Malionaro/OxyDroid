@@ -3,7 +3,7 @@
     <!--
       Steam's content servers (CDN) can be plain HTTP: Steam China hands out such servers
       (dl.steam.clngaa.com, issue #8). The downloader uses them only when Steam gives no HTTPS
-      server (SteamDownloadSpike.httpsFirst). Depot chunks are encrypted with the depot key and
+      server that answers (CdnServers). Depot chunks are encrypted with the depot key and
       checksummed regardless of transport; our own requests are all https by URL.
 
       This must stay a base-config, with NO domain-config anywhere in this file. With any
