@@ -122,6 +122,8 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           APK: app/build/outputs/apk/release/oxydroid-release-${{ steps.app_version.outputs.name }}.apk
         run: |
+          # A fork has no release key: its release APK keeps the debug signature.
+          if [ -z "$SIGNING_KEY_BASE64" ]; then echo "::notice::No release key, not signed for release"; exit 0; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           KEY="$RUNNER_TEMP/release.p12"
           echo "$SIGNING_KEY_BASE64" | base64 -d > "$KEY"
