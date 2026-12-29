@@ -138,6 +138,24 @@ instance settings. Both builds must be the same game version. With your own Stea
 console (`steam://open/console`) downloads them: `download_depot 457140 457143` (Linux) and
 `download_depot 457140 457142` (macOS).
 
+## Steam lobbies through your PC
+
+Multiplayer mods that use Steam lobbies need a real Steam client, and there is none on the phone or
+headset. The Steam bridge lends the game the one on your PC. The game still runs on the device; the PC
+only talks to Steam.
+
+1. On a Windows PC, install Oxygen Not Included in Steam and sign in. The game does not have to run.
+2. Build `SteamBridge.exe` with `powershell -ExecutionPolicy Bypass -File tools/steam-bridge/build.ps1`
+   (it uses the compiler that comes with Windows) and start it. Allow it in the Windows Firewall for
+   private networks.
+3. In OxyDroid: side menu → **Multiplayer** → **Steam on your PC**. Enter the address and code the
+   bridge shows, tap **Test the connection**, then switch it on.
+4. Start the game with the multiplayer mod. Its lobby browser, join by code and **Join via Steam**
+   now use your Steam account.
+
+Device and PC must be in the same network, or in the same VPN. The code keeps other devices out, but
+the connection itself is not encrypted, so do not open the port (27457) to the internet.
+
 ## Textures on GPUs without BC formats
 
 The game ships its art compressed for PC GPUs (DXT1, DXT5, BC7), about 1.5 GB of it. Mali and
@@ -158,7 +176,8 @@ way: the instance keeps its ASTC textures.
   library differences bridged. Without the macOS file, the Linux `SimDLL` runs under
   [box64](https://github.com/ptitSeb/box64), embedded in process for that one library only.
 - **Steam:** an ARM64 stand-in for `libsteam_api.so`; the game runs offline, with the DLC the
-  instance has.
+  instance has. When a multiplayer mod opens Steam's friends list, OxyDroid shows its own: friends
+  whose game shares an IP address can be joined. Steam lobbies need the Steam bridge (below).
 - **Mods:** a small bridge assembly switches newly installed mods on in the game.
 - **Audio:** FMOD Studio for Android.
 - **Input:** the overlay turns touches into mouse and keyboard events for the player.

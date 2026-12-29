@@ -659,7 +659,8 @@ public class LauncherFragment extends Fragment {
     private void startNativeEngine(GameInstance gi) {
         // Without playtime there is no sign-in before the launch: the achievements are synced from
         // their own screen (MultiplayerFragment), with the game closed.
-        if (!gi.settings().isSteamPlaytime()) {
+        // Steam on the PC counts the hours itself, and an account can play in one place only.
+        if (!gi.settings().isSteamPlaytime() || com.oxydroid.SteamBridge.isEnabled()) {
             launchNativeEngine(requireContext().getApplicationContext(), gi, null);
             return;
         }

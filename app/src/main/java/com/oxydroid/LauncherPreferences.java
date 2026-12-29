@@ -289,6 +289,18 @@ public class LauncherPreferences {
         prefs.edit().putInt("hud_mode", mode).apply();
     }
 
+    // --- Steam on the PC (SteamBridge) ---
+
+    public boolean isSteamBridge() { return prefs.getBoolean("steam_bridge", false); }
+    public String getSteamBridgeHost() { return prefs.getString("steam_bridge_host", ""); }
+    public String getSteamBridgeCode() { return prefs.getString("steam_bridge_code", ""); }
+
+    public void setSteamBridge(boolean on) { prefs.edit().putBoolean("steam_bridge", on).apply(); }
+
+    public void setSteamBridgePc(String host, String code) {
+        prefs.edit().putString("steam_bridge_host", host).putString("steam_bridge_code", code).apply();
+    }
+
     // --- Debug ---
 
     public boolean isDebug() {

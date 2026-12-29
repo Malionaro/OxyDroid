@@ -607,4 +607,30 @@
     <string name="mods_need_account_saved">%1$d 个模组无法匿名下载：Steam 可能只向拥有该游戏的账号提供这些模组。要使用已保存的 Steam 登录再试一次吗？</string>
     <string name="mods_need_account_sign_in">%1$d 个模组无法匿名下载：Steam 可能只向拥有该游戏的账号提供这些模组。请在本页输入 Steam 用户名和密码，然后再次点击“下载模组”：这些模组将通过你的账号下载。</string>
     <string name="mods_need_account_try">使用我的账号</string>
+
+    <!-- Friends window in the game (SteamFriendsWindow) -->
+    <string name="steam_friends_title">Steam 好友</string>
+    <string name="steam_friends_playing">正在玩《缺氧》的好友。点按即可加入。</string>
+    <string name="steam_friends_none">目前没有好友在玩《缺氧》。</string>
+    <string name="steam_friends_join">点按加入</string>
+    <string name="steam_friends_no_address">无法从这里加入：该游戏没有提供 IP 地址</string>
+    <string name="steam_friends_sign_in">请先在 OxyDroid 中登录 Steam，并勾选“记住 Steam 登录”，然后重新启动游戏。</string>
+    <string name="steam_friends_disconnected">与 Steam 的连接已断开</string>
+
+    <!-- Steam on the PC (SteamBridge) -->
+    <string name="steam_bridge_title">电脑上的 Steam</string>
+    <string name="steam_bridge_label">在游戏中使用我电脑上的 Steam</string>
+    <string name="steam_bridge_hint">用于依赖 Steam 房间的联机模组。在电脑上启动 OxyDroid Steam Bridge（Steam 已登录并已安装《缺氧》），然后输入它显示的地址和代码。游玩时电脑必须保持开机。此时游戏使用你的 Steam 账号，因此不会列出未使用该账号时创建的云端殖民地，但它们不会被删除。游戏时间由电脑统计，且不会登录 Klei 账号。</string>
+    <string name="steam_bridge_host">电脑地址，例如 192.168.1.20</string>
+    <string name="steam_bridge_code">代码</string>
+    <string name="steam_bridge_test">测试连接</string>
+    <string name="steam_bridge_testing">正在连接电脑…</string>
+    <string name="steam_bridge_test_ok">已连接。Steam 账号：%1$s</string>
+    <string name="steam_bridge_fill_in">请先输入地址和代码。</string>
+    <string name="steam_bridge_unreachable">电脑没有响应。桥接程序是否在运行、地址是否正确、两台设备是否在同一网络？Windows 防火墙需要允许该程序。</string>
+    <string name="steam_bridge_wrong_code">代码错误。正确的代码显示在电脑上的桥接程序中。</string>
+    <string name="steam_bridge_no_steam">电脑有响应，但 Steam 尚未就绪。Steam 是否已启动并登录？</string>
+    <string name="steam_bridge_connected">已连接到电脑上的 Steam</string>
+    <string name="steam_bridge_lost">与电脑的连接已断开，正在重试…</string>
+    <string name="steam_bridge_offline">未连接到电脑上的 Steam。</string>
 </resources>

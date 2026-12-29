@@ -642,4 +642,30 @@ In the cloud: %2$s
     <string name="mods_need_account_saved">%1$d mod(s) did not download anonymously: Steam may give them only to an account that owns the game. Try again with your saved Steam sign-in?</string>
     <string name="mods_need_account_sign_in">%1$d mod(s) did not download anonymously: Steam may give them only to an account that owns the game. Enter your Steam username and password on this page, then tap \"Download mods\" again: these mod(s) will download with your account.</string>
     <string name="mods_need_account_try">Try with my account</string>
+
+    <!-- Friends window in the game (SteamFriendsWindow) -->
+    <string name="steam_friends_title">Steam friends</string>
+    <string name="steam_friends_playing">Friends playing Oxygen Not Included. Tap one to join.</string>
+    <string name="steam_friends_none">No friend is playing Oxygen Not Included right now.</string>
+    <string name="steam_friends_join">Tap to join</string>
+    <string name="steam_friends_no_address">Cannot be joined from here: this game shares no IP address</string>
+    <string name="steam_friends_sign_in">Sign in to Steam in OxyDroid first, with \"Remember Steam sign-in\" ticked. Then start the game again.</string>
+    <string name="steam_friends_disconnected">the connection to Steam was lost</string>
+
+    <!-- Steam on the PC (SteamBridge) -->
+    <string name="steam_bridge_title">Steam on your PC</string>
+    <string name="steam_bridge_label">Use Steam on my PC in the game</string>
+    <string name="steam_bridge_hint">For multiplayer mods that use Steam lobbies. Start OxyDroid Steam Bridge on your PC, with Steam signed in and Oxygen Not Included installed, and enter the address and code it shows. The PC must stay on while you play. The game then runs under your Steam account, so cloud colonies made without it are not listed; they are not deleted. Playtime is counted by the PC, and the Klei account is not signed in.</string>
+    <string name="steam_bridge_host">Address of the PC, such as 192.168.1.20</string>
+    <string name="steam_bridge_code">Code</string>
+    <string name="steam_bridge_test">Test the connection</string>
+    <string name="steam_bridge_testing">Connecting to your PC…</string>
+    <string name="steam_bridge_test_ok">Connected. Steam account: %1$s</string>
+    <string name="steam_bridge_fill_in">Enter the address and the code first.</string>
+    <string name="steam_bridge_unreachable">Your PC did not answer. Is the bridge running, is the address right, and are both in the same network? Windows Firewall must allow it.</string>
+    <string name="steam_bridge_wrong_code">The code is wrong. The bridge shows the right one on your PC.</string>
+    <string name="steam_bridge_no_steam">The PC answered, but Steam there is not ready. Is Steam running and signed in?</string>
+    <string name="steam_bridge_connected">Connected to Steam on your PC</string>
+    <string name="steam_bridge_lost">Lost the connection to your PC. Trying again…</string>
+    <string name="steam_bridge_offline">No connection to Steam on your PC.</string>
 </resources>

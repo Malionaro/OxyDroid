@@ -88,7 +88,56 @@ public class MultiplayerFragment extends Fragment {
             GameInstance gi = current();
             if (gi != null) gi.settings().setSteamPlaytime(on);
         });
+        bindSteamBridge(v);
         refresh();
+    }
+
+    // ---- Steam on the PC (SteamBridge): one PC for all instances ----
+
+    private void bindSteamBridge(View v) {
+        com.oxydroid.LauncherPreferences prefs = com.oxydroid.LauncherPreferences.requireSingleton();
+        Switch on = v.findViewById(R.id.sw_steam_bridge);
+        android.widget.EditText host = v.findViewById(R.id.et_steam_bridge_host);
+        android.widget.EditText code = v.findViewById(R.id.et_steam_bridge_code);
+        android.widget.TextView result = v.findViewById(R.id.tv_steam_bridge_result);
+        View test = v.findViewById(R.id.btn_steam_bridge_test);
+        on.setChecked(prefs.isSteamBridge());
+        host.setText(prefs.getSteamBridgeHost());
+        code.setText(prefs.getSteamBridgeCode());
+        on.setOnCheckedChangeListener((b, checked) -> prefs.setSteamBridge(checked));
+        android.text.TextWatcher save = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                prefs.setSteamBridgePc(host.getText().toString().trim(),
+                        com.oxydroid.SteamBridge.cleanCode(code.getText().toString()));
+            }
+        };
+        host.addTextChangedListener(save);
+        code.addTextChangedListener(save);
+        android.content.Context app = requireContext().getApplicationContext();
+        test.setOnClickListener(x -> {
+            // The PC serves one device connection at a time: a test would end the running game's.
+            if (gameRunning(app)) {
+                result.setText(R.string.steam_achievements_close_game);
+                return;
+            }
+            test.setEnabled(false);
+            result.setText(R.string.steam_bridge_testing);
+            new Thread(() -> {
+                String text;
+                try {
+                    text = app.getString(R.string.steam_bridge_test_ok,
+                            com.oxydroid.SteamBridge.test(prefs.getSteamBridgeHost(), prefs.getSteamBridgeCode()));
+                } catch (com.oxydroid.SteamBridge.BridgeException e) {
+                    text = e.text(app);
+                } catch (java.io.IOException e) {
+                    text = app.getString(R.string.steam_bridge_unreachable);
+                }
+                String shown = text;
+                ui.post(() -> { test.setEnabled(true); result.setText(shown); });
+            }, "SteamBridgeTest").start();
+        });
     }
 
     @Nullable

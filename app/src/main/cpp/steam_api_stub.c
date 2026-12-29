@@ -6,6 +6,9 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "steam_bridge.h"
+#include "steam_overlay.h"
+
 #define VD_EXPORT __attribute__((visibility("default")))
 
 /* Steam Deck mode only when the launcher environment says SteamDeck=1. */
@@ -29,6 +32,7 @@ typedef struct { float rot_quat[4]; float pos_accel[3]; float rot_vel[3]; } vd_I
 
 static uint64_t vd_steam_id(void)
 {
+    if (vd_bridge_steam_id()) return vd_bridge_steam_id();
     const char* v = getenv("OXYDROID_STEAM_ID");
     uint64_t id = (v && v[0]) ? strtoull(v, NULL, 10) : 0;
     return id ? id : 76561197960287930ULL;
@@ -68,6 +72,7 @@ static int vd_owns(uint32_t app)
 
 static uint64_t vd_persona_name(void)
 {
+    if (vd_bridge_persona()) return (uint64_t)(uintptr_t)vd_bridge_persona();
     const char* v = getenv("OXYDROID_STEAM_PERSONA");
     return (uint64_t)(uintptr_t)((v && v[0]) ? v : vd_persona);
 }
@@ -79,7 +84,7 @@ static uint32_t vd_ticket_len;
 static uint32_t vd_ticket_handle;
 
 /* Callbacks for the game, in order (all on the game's main thread). */
-typedef struct { int32_t id; int32_t size; uint8_t data[32]; } vd_Callback_t;
+typedef struct { int32_t id; int32_t size; uint8_t data[sizeof(vd_RichPresenceJoin_t)]; } vd_Callback_t;
 static vd_Callback_t vd_queue[16];
 static int vd_queue_len;
 static vd_Callback_t vd_current;   /* what the last GetNextCallback handed out */
@@ -258,14 +263,13 @@ VD_EXPORT uint64_t SteamAPI_ISteamClient_GetISteamVideo(void) { return (uint64_t
 VD_EXPORT void SteamAPI_ISteamClient_ReleaseUser(void) {}
 VD_EXPORT void SteamAPI_ISteamClient_SetLocalIPBinding(void) {}
 VD_EXPORT void SteamAPI_ISteamClient_SetWarningMessageHook(void) {}
-VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlay(void) {}
+/* SteamAPI_ISteamFriends_ActivateGameOverlay: steam_overlay.c. Lobbies, connections, friend names: steam_bridge.c */
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialog(void) {}
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialogConnectString(void) {}
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayRemotePlayTogetherInviteDialog(void) {}
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayToStore(void) {}
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayToUser(void) {}
 VD_EXPORT void SteamAPI_ISteamFriends_ActivateGameOverlayToWebPage(void) {}
-VD_EXPORT void SteamAPI_ISteamFriends_ClearRichPresence(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_CloseClanChatWindowInSteam(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_DownloadClanActivityCounts(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_EnumerateFollowingList(void) { return 0; }
@@ -291,7 +295,6 @@ VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendCountFromSource(void) { retur
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendFromSourceByIndex(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendGamePlayed(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendMessage(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendPersonaName(void) { return (uint64_t)(uintptr_t)vd_persona; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendPersonaNameHistory(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendPersonaState(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetFriendRelationship(void) { return 0; }
@@ -312,7 +315,6 @@ VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetPersonaState(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetPlayerNickname(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetSmallFriendAvatar(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_GetUserRestrictions(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamFriends_HasFriend(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_InviteUserToGame(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_IsClanChatAdmin(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_IsClanChatWindowOpenInSteam(void) { return 0; }
@@ -333,7 +335,6 @@ VD_EXPORT void SteamAPI_ISteamFriends_SetInGameVoiceSpeaking(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_SetListenForFriendsMessages(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamFriends_SetPersonaName(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamFriends_SetPlayedWith(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamFriends_SetRichPresence(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamGameSearch_AcceptGame(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamGameSearch_AddGameSearchParams(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamGameSearch_CancelRequestPlayersForGame(void) { return 0; }
@@ -569,38 +570,21 @@ VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter(void
 VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListFilterSlotsAvailable(void) {}
 VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListNearValueFilter(void) {}
 VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListNumericalFilter(void) {}
-VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListResultCountFilter(void) {}
-VD_EXPORT void SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_CreateLobby(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_DeleteLobbyData(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetFavoriteGame(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetFavoriteGameCount(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyByIndex(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyChatEntry(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyData(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyDataByIndex(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyDataCount(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyGameServer(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyMemberData(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetLobbyOwner(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_InviteUserToLobby(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_JoinLobby(void) { return 0; }
-VD_EXPORT void SteamAPI_ISteamMatchmaking_LeaveLobby(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_RemoveFavoriteGame(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_RequestLobbyData(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_RequestLobbyList(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SendLobbyChatMsg(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLinkedLobby(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLobbyData(void) { return 0; }
-VD_EXPORT void SteamAPI_ISteamMatchmaking_SetLobbyGameServer(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLobbyJoinable(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamMatchmaking_SetLobbyMemberData(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLobbyMemberLimit(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLobbyOwner(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamMatchmaking_SetLobbyType(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMusicRemote_BActivationSuccess(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMusicRemote_BIsCurrentMusicRemote(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamMusicRemote_CurrentEntryDidChange(void) { return 0; }
@@ -652,30 +636,21 @@ VD_EXPORT uint64_t SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel(vo
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingMessages_SendMessageToUser(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSignalingRecvContext_OnConnectRequest(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingSignalingRecvContext_SendRejectionSignal(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_AcceptConnection(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_BeginAsyncRequestFakeIP(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CloseConnection(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CloseListenSocket(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ConfigureConnectionLanes(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ConnectByIPAddress(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ConnectP2P(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ConnectP2PCustomSignaling(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ConnectToHostedDedicatedServer(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateFakeUDPPort(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateHostedDedicatedServerListenSocket(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateListenSocketIP(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2P(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2PFakeIP(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreatePollGroup(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_CreateSocketPair(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_DestroyPollGroup(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_FindRelayAuthTicketForServer(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_FlushMessagesOnConnection(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetAuthenticationStatus(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetCertificateRequest(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetConnectionInfo(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetConnectionName(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetConnectionRealTimeStatus(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetConnectionUserData(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetDetailedConnectionStatus(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingSockets_GetFakeIP(void) {}
@@ -687,17 +662,13 @@ VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetIdentity(void) { return 0
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetListenSocketAddress(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_GetRemoteFakeIPForConnection(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_InitAuthentication(void) { return 100; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnPollGroup(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ReceivedP2PCustomSignal(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_ReceivedRelayAuthTicket(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingSockets_ResetIdentity(void) {}
 VD_EXPORT void SteamAPI_ISteamNetworkingSockets_RunCallbacks(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_SendMessageToConnection(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingSockets_SendMessages(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_SetCertificate(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingSockets_SetConnectionName(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_SetConnectionPollGroup(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingSockets_SetConnectionUserData(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_AllocateMessage(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_CheckPingDataUpToDate(void) { return 0; }
@@ -714,7 +685,6 @@ VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_GetPOPCount(void) { return 0; 
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_GetPOPList(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_GetPingToDataCenter(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_GetRealIdentityForFakeIP(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_GetRelayNetworkStatus(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_IsFakeIPv4(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamNetworkingUtils_IterateGenericEditableConfigValues(void) { return 0; }
@@ -1136,21 +1106,30 @@ VD_EXPORT void SteamAPI_ISteamVideo_GetOPFSettings(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamVideo_GetOPFStringForApp(void) { return 0; }
 VD_EXPORT void SteamAPI_ISteamVideo_GetVideoURL(void) {}
 VD_EXPORT uint64_t SteamAPI_ISteamVideo_IsBroadcasting(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_Init(void) { return 1; }
+VD_EXPORT uint64_t SteamAPI_Init(void) { vd_bridge_wait(); return 1; }
 VD_EXPORT uint64_t SteamAPI_IsSteamRunning(void) { return 1; }
 VD_EXPORT void SteamAPI_ManualDispatch_FreeLastCallback(int32_t pipe)
 {
     (void)pipe;
-    if (!vd_queue_len) return;
+    if (vd_bridge_free_callback() || !vd_queue_len) return;
     memmove(vd_queue, vd_queue + 1, (size_t)(vd_queue_len - 1) * sizeof(vd_queue[0]));
     vd_queue_len--;
 }
-VD_EXPORT uint64_t SteamAPI_ManualDispatch_GetAPICallResult(void) { return 0; }
+VD_EXPORT uint8_t SteamAPI_ManualDispatch_GetAPICallResult(int32_t pipe, uint64_t call, void* out, int32_t size,
+                                                           int32_t callback, uint8_t* failed)
+{
+    (void)pipe;
+    return vd_bridge_call_result(call, out, size, callback, failed);
+}
 /* Steamworks.NET's CallbackDispatcher.RunFrame: Get, dispatch, FreeLastCallback, Get again. */
 VD_EXPORT uint8_t SteamAPI_ManualDispatch_GetNextCallback(int32_t pipe, vd_CallbackMsg_t* msg)
 {
     (void)pipe;
-    if (!vd_queue_len || !msg) return 0;
+    if (!msg) return 0;
+    if (!vd_queue_len) {
+        msg->user = 1;
+        return (uint8_t)vd_bridge_callback(&msg->callback, &msg->param, &msg->size);
+    }
     vd_current = vd_queue[0];
     msg->user = 1;
     msg->callback = vd_current.id;
@@ -1159,7 +1138,11 @@ VD_EXPORT uint8_t SteamAPI_ManualDispatch_GetNextCallback(int32_t pipe, vd_Callb
     return 1;
 }
 VD_EXPORT void SteamAPI_ManualDispatch_Init(void) {}
-VD_EXPORT void SteamAPI_ManualDispatch_RunFrame(void) {}
+VD_EXPORT void SteamAPI_ManualDispatch_RunFrame(void)
+{
+    vd_RichPresenceJoin_t join;
+    if (vd_overlay_take_join(&join)) vd_post(VD_RICH_PRESENCE_JOIN_REQUESTED, &join, sizeof(join));
+}
 VD_EXPORT void SteamAPI_RegisterCallResult(void) {}
 VD_EXPORT void SteamAPI_RegisterCallback(void) {}
 VD_EXPORT void SteamAPI_ReleaseCurrentThreadMemory(void) {}
@@ -1182,18 +1165,14 @@ VD_EXPORT void SteamAPI_SteamNetworkingIPAddr_SetIPv4(void) {}
 VD_EXPORT void SteamAPI_SteamNetworkingIPAddr_SetIPv6(void) {}
 VD_EXPORT void SteamAPI_SteamNetworkingIPAddr_SetIPv6LocalHost(void) {}
 VD_EXPORT void SteamAPI_SteamNetworkingIPAddr_ToString(void) {}
-VD_EXPORT void SteamAPI_SteamNetworkingIdentity_Clear(void) {}
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetFakeIPType(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetGenericBytes(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetGenericString(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetIPAddr(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetIPv4(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetSteamID(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetSteamID64(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_GetXboxPairwiseID(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_IsEqualTo(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_IsFakeIP(void) { return 0; }
-VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_IsInvalid(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_IsLocalHost(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_ParseString(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_SetGenericBytes(void) { return 0; }
@@ -1201,11 +1180,8 @@ VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_SetGenericString(void) { ret
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_SetIPAddr(void) { return 0; }
 VD_EXPORT void SteamAPI_SteamNetworkingIdentity_SetIPv4Addr(void) {}
 VD_EXPORT void SteamAPI_SteamNetworkingIdentity_SetLocalHost(void) {}
-VD_EXPORT void SteamAPI_SteamNetworkingIdentity_SetSteamID(void) {}
-VD_EXPORT void SteamAPI_SteamNetworkingIdentity_SetSteamID64(void) {}
 VD_EXPORT uint64_t SteamAPI_SteamNetworkingIdentity_SetXboxPairwiseID(void) { return 0; }
 VD_EXPORT void SteamAPI_SteamNetworkingIdentity_ToString(void) {}
-VD_EXPORT void SteamAPI_SteamNetworkingMessage_t_Release(void) {}
 VD_EXPORT void SteamAPI_UnregisterCallResult(void) {}
 VD_EXPORT void SteamAPI_UnregisterCallback(void) {}
 VD_EXPORT void SteamAPI_UseBreakpadCrashHandler(void) {}

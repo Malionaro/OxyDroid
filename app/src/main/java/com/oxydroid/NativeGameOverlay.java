@@ -57,7 +57,10 @@ public class NativeGameOverlay extends FrameLayout
             snapshotDir = storage.getInstanceDir(instanceName);
             com.oxydroid.game.NativeLog.start(snapshotDir);
         }
-        if (context instanceof Activity) applyWindowSettings((Activity) context, instanceName);
+        if (context instanceof Activity) {
+            applyWindowSettings((Activity) context, instanceName);
+            SteamFriendsWindow.attach((Activity) context);
+        }
 
         InputSink.setBackend(new com.oxydroid.game.PlayerInput(context, this));
         controls = new InputControlsView(context);

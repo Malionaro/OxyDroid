@@ -620,4 +620,30 @@
     <string name="mods_need_account_saved">%1$d мод(ов) не скачались анонимно: Steam может отдавать их только аккаунту, у которого есть игра. Попробовать ещё раз через сохранённый вход в Steam?</string>
     <string name="mods_need_account_sign_in">%1$d мод(ов) не скачались анонимно: Steam может отдавать их только аккаунту, у которого есть игра. Введи логин и пароль Steam на этой странице и снова нажми «Скачать моды»: эти моды скачаются через твой аккаунт.</string>
     <string name="mods_need_account_try">Через мой аккаунт</string>
+
+    <!-- Friends window in the game (SteamFriendsWindow) -->
+    <string name="steam_friends_title">Друзья Steam</string>
+    <string name="steam_friends_playing">Друзья в Oxygen Not Included. Нажмите на друга, чтобы присоединиться.</string>
+    <string name="steam_friends_none">Сейчас никто из друзей не играет в Oxygen Not Included.</string>
+    <string name="steam_friends_join">Нажмите, чтобы присоединиться</string>
+    <string name="steam_friends_no_address">Отсюда не присоединиться: эта игра не сообщает IP-адрес</string>
+    <string name="steam_friends_sign_in">Сначала войдите в Steam в OxyDroid, отметив «Запомнить вход в Steam». Затем запустите игру снова.</string>
+    <string name="steam_friends_disconnected">соединение со Steam потеряно</string>
+
+    <!-- Steam on the PC (SteamBridge) -->
+    <string name="steam_bridge_title">Steam на вашем ПК</string>
+    <string name="steam_bridge_label">Использовать в игре Steam на моём ПК</string>
+    <string name="steam_bridge_hint">Для сетевых модов, которые используют лобби Steam. Запустите на ПК OxyDroid Steam Bridge (вход в Steam выполнен, Oxygen Not Included установлена) и введите адрес и код, которые он покажет. ПК должен работать, пока вы играете. Игра идёт под вашим аккаунтом Steam, поэтому облачные колонии, созданные без него, не видны в списке; они не удаляются. Время в игре считает ПК, а вход в аккаунт Klei не выполняется.</string>
+    <string name="steam_bridge_host">Адрес ПК, например 192.168.1.20</string>
+    <string name="steam_bridge_code">Код</string>
+    <string name="steam_bridge_test">Проверить соединение</string>
+    <string name="steam_bridge_testing">Подключение к ПК…</string>
+    <string name="steam_bridge_test_ok">Подключено. Аккаунт Steam: %1$s</string>
+    <string name="steam_bridge_fill_in">Сначала введите адрес и код.</string>
+    <string name="steam_bridge_unreachable">ПК не ответил. Запущен ли мост, верен ли адрес, в одной ли сети устройства? Брандмауэр Windows должен разрешать соединение.</string>
+    <string name="steam_bridge_wrong_code">Неверный код. Правильный показывает мост на ПК.</string>
+    <string name="steam_bridge_no_steam">ПК ответил, но Steam на нём не готов. Он запущен, вход выполнен?</string>
+    <string name="steam_bridge_connected">Подключено к Steam на ПК</string>
+    <string name="steam_bridge_lost">Соединение с ПК потеряно. Повторная попытка…</string>
+    <string name="steam_bridge_offline">Нет соединения со Steam на ПК.</string>
 </resources>

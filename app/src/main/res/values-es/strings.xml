@@ -625,4 +625,30 @@ En la nube: %2$s
     <string name="mods_need_account_saved">%1$d mod(s) no se descargaron de forma anónima: puede que Steam solo los dé a una cuenta que tenga el juego. ¿Intentarlo de nuevo con tu inicio de sesión de Steam guardado?</string>
     <string name="mods_need_account_sign_in">%1$d mod(s) no se descargaron de forma anónima: puede que Steam solo los dé a una cuenta que tenga el juego. Escribe tu usuario y contraseña de Steam en esta página y vuelve a tocar \"Descargar mods\": se descargarán con tu cuenta.</string>
     <string name="mods_need_account_try">Con mi cuenta</string>
+
+    <!-- Friends window in the game (SteamFriendsWindow) -->
+    <string name="steam_friends_title">Amigos de Steam</string>
+    <string name="steam_friends_playing">Amigos que juegan a Oxygen Not Included. Toca uno para unirte.</string>
+    <string name="steam_friends_none">Ningún amigo está jugando a Oxygen Not Included ahora.</string>
+    <string name="steam_friends_join">Toca para unirte</string>
+    <string name="steam_friends_no_address">No puedes unirte desde aquí: esta partida no comparte una dirección IP</string>
+    <string name="steam_friends_sign_in">Primero inicia sesión en Steam en OxyDroid con \"Recordar el inicio de sesión de Steam\" marcado. Luego vuelve a iniciar el juego.</string>
+    <string name="steam_friends_disconnected">se perdió la conexión con Steam</string>
+
+    <!-- Steam on the PC (SteamBridge) -->
+    <string name="steam_bridge_title">Steam en tu PC</string>
+    <string name="steam_bridge_label">Usar en el juego el Steam de mi PC</string>
+    <string name="steam_bridge_hint">Para mods multijugador que usan salas de Steam. Inicia OxyDroid Steam Bridge en tu PC, con la sesión de Steam iniciada y Oxygen Not Included instalado, y escribe la dirección y el código que muestra. El PC debe seguir encendido mientras juegas. El juego usa entonces tu cuenta de Steam, así que no muestra las colonias en la nube creadas sin ella; no se borran. El PC cuenta el tiempo de juego y no se inicia sesión en la cuenta de Klei.</string>
+    <string name="steam_bridge_host">Dirección del PC, por ejemplo 192.168.1.20</string>
+    <string name="steam_bridge_code">Código</string>
+    <string name="steam_bridge_test">Probar la conexión</string>
+    <string name="steam_bridge_testing">Conectando con tu PC…</string>
+    <string name="steam_bridge_test_ok">Conectado. Cuenta de Steam: %1$s</string>
+    <string name="steam_bridge_fill_in">Escribe primero la dirección y el código.</string>
+    <string name="steam_bridge_unreachable">Tu PC no respondió. ¿Está abierto el puente, es correcta la dirección y están los dos en la misma red? El Firewall de Windows debe permitirlo.</string>
+    <string name="steam_bridge_wrong_code">El código no es correcto. El puente muestra el correcto en tu PC.</string>
+    <string name="steam_bridge_no_steam">El PC respondió, pero Steam no está listo allí. ¿Está abierto y con la sesión iniciada?</string>
+    <string name="steam_bridge_connected">Conectado a Steam en tu PC</string>
+    <string name="steam_bridge_lost">Se perdió la conexión con tu PC. Reintentando…</string>
+    <string name="steam_bridge_offline">Sin conexión con Steam en tu PC.</string>
 </resources>

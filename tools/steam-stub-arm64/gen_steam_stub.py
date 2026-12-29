@@ -15,7 +15,9 @@ What the game sees:
 - No DLC: BIsDlcInstalled answers false and UserHasLicenseForApp "does not have license".
   OUT OF DATE: DLC support was since written by hand in steam_api_stub.c (OXYDROID_STEAM_DLCS:
   BIsDlcInstalled, BIsSubscribedApp, GetDLCCount, BGetDLCDataByIndex, UserHasLicenseForApp). Running
-  this generator again would drop it: port those functions into HANDWRITTEN first.
+  this generator again would drop it: port those functions into HANDWRITTEN first. The same goes for
+  the friends overlay (ActivateGameOverlay in steam_overlay.c, its join in ManualDispatch_RunFrame)
+  and the PC bridge (every function in steam_bridge.c, and its calls in steam_api_stub.c).
 - No Klei account: GetAuthSessionTicket answers k_HAuthTicketInvalid unless the launcher hands over a
   real ticket (OXYDROID_STEAM_TICKET, a file read once and deleted; OXYDROID_STEAM_ID and
   OXYDROID_STEAM_PERSONA). The stub never invents a ticket.
