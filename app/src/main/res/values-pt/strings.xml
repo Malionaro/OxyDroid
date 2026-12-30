@@ -653,4 +653,17 @@ Na nuvem: %2$s
     <string name="steam_bridge_connected">Conectado à Steam no seu PC</string>
     <string name="steam_bridge_lost">A conexão com o PC caiu. Tentando de novo…</string>
     <string name="steam_bridge_offline">Sem conexão com a Steam no seu PC.</string>
+
+    <!-- Games from another OxyDroid on the device (TakeOver) -->
+    <string name="take_over">Trazer os jogos do outro OxyDroid</string>
+    <string name="take_over_how">Copia os jogos, DLC, mods e colônias do outro OxyDroid neste aparelho. Feche antes o jogo dele. A próxima janela mostra a pasta dele: escolha \"Usar esta pasta\" e nada mais. A cópia precisa de tanto espaço livre quanto os jogos ocupam. O outro app mantém tudo; apague-o só quando os jogos abrirem aqui. As configurações das instâncias não são copiadas.</string>
+    <string name="take_over_pick">Escolher a pasta</string>
+    <string name="take_over_listing">Verificando os arquivos…</string>
+    <string name="take_over_progress">Copiados %1$d de %2$d MB. Deixe esta janela aberta.</string>
+    <string name="take_over_done">Pronto: %1$d instância(s) trazida(s). Abra o jogo aqui uma vez antes de apagar o outro app.</string>
+    <string name="take_over_failed">Não foi possível trazer: %1$s. O outro app não mudou. Tente de novo e a cópia continua de onde parou.</string>
+    <string name="take_over_wrong_folder">esta não é a pasta do outro OxyDroid</string>
+    <string name="take_over_exists">já existe uma instância %1$s aqui</string>
+    <string name="take_over_no_space">faltam %1$d MB de espaço livre</string>
+    <string name="take_over_no_picker">Este aparelho não tem seletor de arquivos, então nada pode ser trazido.</string>
 </resources>

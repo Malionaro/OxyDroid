@@ -668,4 +668,17 @@ In the cloud: %2$s
     <string name="steam_bridge_connected">Connected to Steam on your PC</string>
     <string name="steam_bridge_lost">Lost the connection to your PC. Trying again…</string>
     <string name="steam_bridge_offline">No connection to Steam on your PC.</string>
+
+    <!-- Games from another OxyDroid on the device (TakeOver) -->
+    <string name="take_over">Take games over from the other OxyDroid</string>
+    <string name="take_over_how">Copies the games, DLC, mods and colonies of the other OxyDroid on this device. Close its game first. The next window shows its folder: choose \"Use this folder\", and nothing else. The copy needs as much free space as the games take. The other app keeps everything; delete it only when the games start here. Instance settings are not copied.</string>
+    <string name="take_over_pick">Choose the folder</string>
+    <string name="take_over_listing">Looking through the files…</string>
+    <string name="take_over_progress">Copied %1$d of %2$d MB. Leave this window open.</string>
+    <string name="take_over_done">Done: %1$d instance(s) taken over. Start the game here once before you delete the other app.</string>
+    <string name="take_over_failed">Not taken over: %1$s. The other app is unchanged. Try again, and it goes on where it stopped.</string>
+    <string name="take_over_wrong_folder">this is not the other OxyDroid\'s folder</string>
+    <string name="take_over_exists">there is an instance %1$s here already</string>
+    <string name="take_over_no_space">%1$d MB more free space is needed</string>
+    <string name="take_over_no_picker">This device has no file picker, so nothing can be taken over.</string>
 </resources>

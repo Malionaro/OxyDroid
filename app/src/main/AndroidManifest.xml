@@ -22,6 +22,9 @@
     <!-- Report a bug lists the mail apps (BugReportFragment): since Android 11 other apps are invisible
          to queryIntentActivities unless declared here, and the list came back empty. -->
     <queries>
+        <!-- The other OxyDroid builds, to take their games over (TakeOver). -->
+        <package android:name="com.oxydroid" />
+        <package android:name="com.oxydroid.nativeunity" />
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />

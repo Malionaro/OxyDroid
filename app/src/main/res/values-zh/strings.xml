@@ -633,4 +633,17 @@
     <string name="steam_bridge_connected">已连接到电脑上的 Steam</string>
     <string name="steam_bridge_lost">与电脑的连接已断开，正在重试…</string>
     <string name="steam_bridge_offline">未连接到电脑上的 Steam。</string>
+
+    <!-- Games from another OxyDroid on the device (TakeOver) -->
+    <string name="take_over">从另一个 OxyDroid 迁移游戏</string>
+    <string name="take_over_how">复制此设备上另一个 OxyDroid 的游戏、DLC、模组和殖民地。请先关闭其中的游戏。下一个窗口会显示它的文件夹：只需选择“使用此文件夹”。所需的可用空间与游戏大小相同。另一个应用的内容保持不变；请在游戏能在这里启动后再删除它。实例设置不会被复制。</string>
+    <string name="take_over_pick">选择文件夹</string>
+    <string name="take_over_listing">正在检查文件…</string>
+    <string name="take_over_progress">已复制 %1$d / %2$d MB。请保持此窗口打开。</string>
+    <string name="take_over_done">完成：已迁移 %1$d 个实例。删除另一个应用前，请先在这里启动一次游戏。</string>
+    <string name="take_over_failed">未能迁移：%1$s。另一个应用没有变化。再试一次会从中断处继续。</string>
+    <string name="take_over_wrong_folder">这不是另一个 OxyDroid 的文件夹</string>
+    <string name="take_over_exists">这里已有实例 %1$s</string>
+    <string name="take_over_no_space">还需要 %1$d MB 可用空间</string>
+    <string name="take_over_no_picker">此设备没有文件选择器，因此无法迁移。</string>
 </resources>

@@ -72,6 +72,64 @@ public class LauncherFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.OpenDocument(),
                     uri -> { if (uri != null) onZipSelected(uri); });
 
+    private final ActivityResultLauncher<Uri> takeOverPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(),
+                    tree -> { if (tree != null) takeOver(tree); });
+
+    /** Games, mods and colonies from another OxyDroid on this device (TakeOver). */
+    private void askTakeOver(Uri otherApp) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.take_over)
+                .setMessage(R.string.take_over_how)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.take_over_pick, (d, w) -> {
+                    try {
+                        takeOverPicker.launch(otherApp);
+                    } catch (android.content.ActivityNotFoundException e) {
+                        appendLog("ERROR: " + getString(R.string.take_over_no_picker));
+                    }
+                })
+                .show();
+    }
+
+    private void takeOver(Uri tree) {
+        Context app = requireContext().getApplicationContext();
+        androidx.appcompat.app.AlertDialog dialog =
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.take_over)
+                        .setMessage(R.string.take_over_listing)
+                        .setCancelable(false)
+                        .show();
+        com.oxydroid.DownloadKeepAliveService.start(app, getString(R.string.take_over));
+        new Thread(() -> {
+            String result;
+            long[] shown = new long[1];   // this thread only
+            try {
+                int n = com.oxydroid.TakeOver.copy(app, tree, (done, total) -> {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (now - shown[0] < 500) return;
+                    shown[0] = now;
+                    mainHandler.post(() -> dialog.setMessage(app.getString(R.string.take_over_progress,
+                            done / 1_000_000, total / 1_000_000)));
+                });
+                result = app.getString(R.string.take_over_done, n);
+            } catch (Exception e) {
+                Log.e(TAG, "take over failed", e);
+                result = app.getString(R.string.take_over_failed, e.getMessage());
+            } finally {
+                com.oxydroid.DownloadKeepAliveService.stop(app);
+            }
+            String text = result;
+            mainHandler.post(() -> {
+                if (!isAdded()) return;
+                dialog.dismiss();
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(text).setPositiveButton(android.R.string.ok, null).show();
+                refreshInstances();
+            });
+        }, "TakeOver").start();
+    }
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_launcher, container, false);
@@ -91,6 +149,10 @@ public class LauncherFragment extends Fragment {
             view.findViewById(R.id.btn_empty_quick_start).setVisibility(View.GONE);
         view.findViewById(R.id.btn_empty_steam).setOnClickListener(v -> Navigation.findNavController(v)
                 .navigate(R.id.action_download_game));
+        Uri otherApp = com.oxydroid.TakeOver.otherApp(requireContext());
+        View takeOver = view.findViewById(R.id.btn_empty_take_over);
+        takeOver.setVisibility(otherApp != null ? View.VISIBLE : View.GONE);
+        takeOver.setOnClickListener(v -> askTakeOver(otherApp));
         btnClearLog        = view.findViewById(R.id.btn_clear_log);
         tvLog              = view.findViewById(R.id.tv_log);
         scrollLog          = view.findViewById(R.id.scroll_log);

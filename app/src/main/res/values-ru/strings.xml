@@ -646,4 +646,17 @@
     <string name="steam_bridge_connected">Подключено к Steam на ПК</string>
     <string name="steam_bridge_lost">Соединение с ПК потеряно. Повторная попытка…</string>
     <string name="steam_bridge_offline">Нет соединения со Steam на ПК.</string>
+
+    <!-- Games from another OxyDroid on the device (TakeOver) -->
+    <string name="take_over">Перенести игры из другого OxyDroid</string>
+    <string name="take_over_how">Копирует игры, DLC, моды и колонии из другого OxyDroid на этом устройстве. Сначала закройте в нём игру. Следующее окно покажет его папку: выберите «Использовать эту папку» и ничего больше. Нужно столько же свободного места, сколько занимают игры. Другое приложение ничего не теряет; удаляйте его, только когда игры запустятся здесь. Настройки сборок не копируются.</string>
+    <string name="take_over_pick">Выбрать папку</string>
+    <string name="take_over_listing">Просмотр файлов…</string>
+    <string name="take_over_progress">Скопировано %1$d из %2$d МБ. Не закрывайте это окно.</string>
+    <string name="take_over_done">Готово, перенесено сборок: %1$d. Запустите игру здесь хотя бы раз, прежде чем удалять другое приложение.</string>
+    <string name="take_over_failed">Не перенесено: %1$s. Другое приложение не изменилось. Попробуйте ещё раз, копирование продолжится с того же места.</string>
+    <string name="take_over_wrong_folder">это не папка другого OxyDroid</string>
+    <string name="take_over_exists">сборка %1$s здесь уже есть</string>
+    <string name="take_over_no_space">нужно ещё %1$d МБ свободного места</string>
+    <string name="take_over_no_picker">На этом устройстве нет выбора файлов, поэтому перенести ничего нельзя.</string>
 </resources>

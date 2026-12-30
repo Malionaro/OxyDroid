@@ -82,7 +82,7 @@ android {
             // With the experimental native Unity player module, the debug build installs next to
             // the released OxyDroid (different signing key) instead of failing to replace it.
             if (rootProject.findProject(':unity') != null) {
-                applicationIdSuffix '.nativeunity'
+                applicationIdSuffix '.quest'
                 versionNameSuffix '-native'
             }
         }

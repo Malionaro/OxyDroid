@@ -74,6 +74,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/launcher_empty_steam" />
+
+                    <!-- Only with another OxyDroid on the device (TakeOver) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_empty_take_over"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/take_over"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

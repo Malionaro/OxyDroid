@@ -38,6 +38,7 @@ import java.util.List;
 public class LauncherActivity extends AppCompatActivity {
 
     private ActivityLauncherBinding binding;
+    private androidx.drawerlayout.widget.DrawerLayout drawer;   // null in a wide window: the menu is always open
     private NavController navController;
     private AppBarConfiguration appBarConfiguration;
     /** Switch to a tab of the bottom bar, as a tap on it would (not a screen pushed onto the current tab). */
@@ -55,7 +56,7 @@ public class LauncherActivity extends AppCompatActivity {
     }
 
     private void closeDrawer() {
-        if (binding.drawerLayout != null) binding.drawerLayout.close();
+        if (drawer != null) drawer.close();
     }
 
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -78,6 +79,8 @@ public class LauncherActivity extends AppCompatActivity {
 
         binding = ActivityLauncherBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        if (!getResources().getBoolean(R.bool.side_panel))
+            drawer = (androidx.drawerlayout.widget.DrawerLayout) (View) binding.getRoot();
 
         binding.content.getRoot().setOnApplyWindowInsetsListener((v, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
@@ -93,7 +96,7 @@ public class LauncherActivity extends AppCompatActivity {
 
         // The bottom bar's screens are top level: the drawer button, not a back arrow.
         appBarConfiguration = new AppBarConfiguration.Builder(BOTTOM_NAV_DESTINATIONS)
-                .setOpenableLayout(binding.drawerLayout)   // null in a wide window: the menu is always open
+                .setOpenableLayout(drawer)
                 .build();
 
         navController = Navigation.findNavController(this, R.id.nav_host_fragment);
@@ -115,7 +118,7 @@ public class LauncherActivity extends AppCompatActivity {
         });
         // The bottom bar only on its own screens (as in Zomdroid and RimDroid): elsewhere it would eat height.
         navController.addOnDestinationChangedListener((c, dest, args) -> {
-            boolean main = binding.drawerLayout != null && isBottomTab(dest.getId());
+            boolean main = drawer != null && isBottomTab(dest.getId());
             if ((binding.content.bottomNav.getVisibility() == View.VISIBLE) != main) {
                 binding.content.bottomNav.setVisibility(main ? View.VISIBLE : View.GONE);
                 binding.content.getRoot().requestApplyInsets();   // move the bottom inset to the bar or back
