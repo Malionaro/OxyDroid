@@ -335,7 +335,7 @@ public class LauncherFragment extends Fragment {
                 TextView name = v.findViewById(R.id.instance_item_name);
                 ImageButton more = v.findViewById(R.id.instance_item_more);
                 ImageButton settings = v.findViewById(R.id.instance_item_settings);
-                ImageButton launch = v.findViewById(R.id.instance_item_launch);
+                View launch = v.findViewById(R.id.instance_item_launch);
 
                 // An instance folder exists from the moment a download starts (that is what makes a
                 // download resumable), so a half-downloaded copy is in this list too. Say so on the

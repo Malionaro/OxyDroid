@@ -52,3 +52,4 @@ box64/debian/changelog
 
 # The PC side of the Steam bridge, built by tools/steam-bridge/build.ps1
 /tools/steam-bridge/SteamBridge.exe
+/tools/steam-bridge/*.old.exe

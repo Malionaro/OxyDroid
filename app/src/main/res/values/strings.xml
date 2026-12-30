@@ -74,7 +74,7 @@ In the cloud: %2$s
     <string name="keep_running_bg_label">Keep running in the background</string>
     <string name="keep_running_bg_hint">Off: the game pauses (picture, sound and world) while OxyDroid is not on screen — screen off, Home, another app — and continues when you return. Turn on only if you host a world for friends.</string>
     <string name="keep_running_notice">Valheim is running in the background</string>
-    <string name="nav_multiplayer">Steam achievements</string>
+    <string name="nav_multiplayer">Steam and multiplayer</string>
     <string name="crossplay_label">Crossplay (Steam sign-in at launch)</string>
     <string name="crossplay_hint">Experimental. Before each launch OxyDroid signs in to Steam (approve it in Steam Mobile) and gives the game a one-time pass for Valheim\'s crossplay. The password is not saved; the Steam connection closes a few minutes after the game starts.</string>
     <string name="crossplay_native_only">Crossplay works on the native engine only: switch it on in this instance\'s settings.</string>

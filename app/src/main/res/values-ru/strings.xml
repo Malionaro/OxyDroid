@@ -73,7 +73,7 @@
     <string name="keep_running_bg_label">Не ставить на паузу в фоне</string>
     <string name="keep_running_bg_hint">Выключено: игра замирает (картинка, звук и мир), пока OxyDroid не на экране — экран погашен, «Домой», другое приложение — и продолжается, когда вернёшься. Включай, только если держишь мир для друзей.</string>
     <string name="keep_running_notice">Valheim работает в фоне</string>
-    <string name="nav_multiplayer">Достижения Steam</string>
+    <string name="nav_multiplayer">Steam и сетевая игра</string>
     <string name="crossplay_label">Кроссплей (вход в Steam при запуске)</string>
     <string name="crossplay_hint">Экспериментально. Перед каждым запуском OxyDroid входит в Steam (подтвердите в Steam Mobile) и передаёт игре разовый пропуск для кроссплея Valheim. Пароль не сохраняется; соединение со Steam закрывается через несколько минут после запуска игры.</string>
     <string name="crossplay_native_only">Кроссплей работает только на нативном движке: включите его в настройках этого инстанса.</string>

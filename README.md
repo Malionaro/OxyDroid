@@ -148,7 +148,7 @@ only talks to Steam.
 2. Build `SteamBridge.exe` with `powershell -ExecutionPolicy Bypass -File tools/steam-bridge/build.ps1`
    (it uses the compiler that comes with Windows) and start it. Allow it in the Windows Firewall for
    private networks.
-3. In OxyDroid: side menu → **Multiplayer** → **Steam on your PC**. Enter the address and code the
+3. In OxyDroid: side menu → **Steam and multiplayer** → **Steam on your PC**. Enter the address and code the
    bridge shows, tap **Test the connection**, then switch it on.
 4. Start the game with the multiplayer mod. Its lobby browser, join by code and **Join via Steam**
    now use your Steam account.

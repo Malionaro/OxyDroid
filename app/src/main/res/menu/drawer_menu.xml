@@ -1,6 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 0) The bottom bar's screens (menu_bottom_nav.xml), in a wide window only: there is no bar there -->
+    <group android:id="@+id/group_main" android:checkableBehavior="single" android:visible="@bool/side_panel">
+        <item
+            android:id="@+id/launcher_fragment"
+            android:icon="@drawable/ic_nav_home"
+            android:title="@string/bottom_nav_home" />
+        <item
+            android:id="@+id/download_fragment"
+            android:icon="@drawable/ic_nav_game"
+            android:title="@string/bottom_nav_game" />
+        <item
+            android:id="@+id/mods_fragment"
+            android:icon="@drawable/ic_nav_mods"
+            android:title="@string/bottom_nav_mods" />
+        <item
+            android:id="@+id/transfer_fragment"
+            android:icon="@drawable/ic_nav_transfer"
+            android:title="@string/bottom_nav_transfer" />
+        <item
+            android:id="@+id/projects_fragment"
+            android:icon="@drawable/ic_nav_projects"
+            android:title="@string/bottom_nav_projects" />
+    </group>
+
     <!-- 1) Set up an instance: add it, pick a GPU driver, install mods/DLC -->
     <group android:id="@+id/group_game" android:checkableBehavior="none">
         <item

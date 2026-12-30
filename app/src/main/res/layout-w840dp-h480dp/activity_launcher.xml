@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A wide window (Meta Quest, tablets): the menu stays open at the side and holds the bottom bar's
+     entries too (@bool/side_panel). A phone on its side is not this high. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="horizontal"
+    tools:context=".LauncherActivity">
+
+    <include
+        android:id="@+id/side_panel"
+        layout="@layout/launcher_side_panel"
+        android:layout_width="272dp"
+        android:layout_height="match_parent" />
+
+    <include
+        android:id="@+id/content"
+        layout="@layout/launcher_content"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1" />
+
+</LinearLayout>

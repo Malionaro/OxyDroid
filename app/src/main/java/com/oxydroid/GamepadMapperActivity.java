@@ -29,6 +29,11 @@ import com.oxydroid.input.GamepadMapping;
  * BUTTON keycode it sends. Sticks and the D-pad are not remapped.
  */
 public class GamepadMapperActivity extends AppCompatActivity {
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        QuestUi.enlarge(this, base);
+    }
+
 
     // Trigger capture. Any of these axes may be a trigger on some pad; X/Y (left stick) and the hat
     // (D-pad) never are. Order is the preference when one press moves several (LTRIGGER + BRAKE).

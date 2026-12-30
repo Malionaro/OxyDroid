@@ -73,7 +73,7 @@
     <string name="keep_running_bg_label">在后台继续运行</string>
     <string name="keep_running_bg_hint">关闭：当 OxyDroid 不在前台时（息屏、回到桌面、切换到其他应用），游戏会暂停（画面、声音和世界都会暂停），返回后继续。只有在为朋友托管世界时才建议开启。</string>
     <string name="keep_running_notice">Valheim 正在后台运行</string>
-    <string name="nav_multiplayer">Steam 成就</string>
+    <string name="nav_multiplayer">Steam 与联机</string>
     <string name="crossplay_label">跨平台联机（启动时登录 Steam）</string>
     <string name="crossplay_hint">实验性功能。每次启动前 OxyDroid 都会登录 Steam（在 Steam 手机 App 中授权），并为游戏生成一次性的 Valheim 跨平台联机通行证。密码不会被保存；游戏开始几分钟后 Steam 连接会关闭。</string>
     <string name="crossplay_native_only">跨平台联机仅适用于原生引擎：请在该实例的设置中开启。</string>

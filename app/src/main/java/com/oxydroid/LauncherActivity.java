@@ -42,13 +42,27 @@ public class LauncherActivity extends AppCompatActivity {
     private AppBarConfiguration appBarConfiguration;
     /** Switch to a tab of the bottom bar, as a tap on it would (not a screen pushed onto the current tab). */
     public void openBottomTab(int destinationId) {
-        binding.bottomNav.setSelectedItemId(destinationId);
+        binding.content.bottomNav.setSelectedItemId(destinationId);
     }
 
     /** The screens of the bottom bar (menu_bottom_nav.xml); the bar is shown on these only. */
     private static final int[] BOTTOM_NAV_DESTINATIONS = {
             R.id.launcher_fragment, R.id.download_fragment, R.id.mods_fragment,
             R.id.transfer_fragment, R.id.projects_fragment};
+    private static boolean isBottomTab(int destinationId) {
+        for (int d : BOTTOM_NAV_DESTINATIONS) if (d == destinationId) return true;
+        return false;
+    }
+
+    private void closeDrawer() {
+        if (binding.drawerLayout != null) binding.drawerLayout.close();
+    }
+
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        QuestUi.enlarge(this, base);
+    }
+
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private final ActivityResultLauncher<String[]> modZipPicker =
@@ -65,30 +79,30 @@ public class LauncherActivity extends AppCompatActivity {
         binding = ActivityLauncherBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        binding.appbarLayout.setOnApplyWindowInsetsListener((v, windowInsets) -> {
+        binding.content.getRoot().setOnApplyWindowInsetsListener((v, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
             // With the bottom bar shown, the bar itself takes the navigation-bar inset
             // (paddingBottomSystemWindowInsets) so its colour runs under the system buttons; padding
             // the whole screen too left a strip between them with 3-button navigation (as RimDroid).
-            boolean barShown = binding.bottomNav.getVisibility() == View.VISIBLE;
+            boolean barShown = binding.content.bottomNav.getVisibility() == View.VISIBLE;
             v.setPadding(v.getPaddingLeft(), insets.top, v.getPaddingRight(), barShown ? 0 : insets.bottom);
             return windowInsets;
         });
 
-        setSupportActionBar(binding.appbar);
+        setSupportActionBar(binding.content.appbar);
 
         // The bottom bar's screens are top level: the drawer button, not a back arrow.
         appBarConfiguration = new AppBarConfiguration.Builder(BOTTOM_NAV_DESTINATIONS)
-                .setOpenableLayout(binding.drawerLayout)
+                .setOpenableLayout(binding.drawerLayout)   // null in a wide window: the menu is always open
                 .build();
 
         navController = Navigation.findNavController(this, R.id.nav_host_fragment);
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
-        NavigationUI.setupWithNavController(binding.launcherNv, navController);
-        NavigationUI.setupWithNavController(binding.bottomNav, navController);
+        NavigationUI.setupWithNavController(binding.sidePanel.launcherNv, navController);
+        NavigationUI.setupWithNavController(binding.content.bottomNav, navController);
         // Home always shows the instances: the bar restores each tab's last screen, and screens opened
         // from the side menu while on Home (the Workshop, settings…) made Home come back as one of them.
-        binding.bottomNav.setOnItemSelectedListener(item -> {
+        binding.content.bottomNav.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.launcher_fragment) {
                 if (!navController.popBackStack(R.id.launcher_fragment, false))
                     navController.navigate(R.id.launcher_fragment);
@@ -96,23 +110,22 @@ public class LauncherActivity extends AppCompatActivity {
             }
             return NavigationUI.onNavDestinationSelected(item, navController);
         });
-        binding.bottomNav.setOnItemReselectedListener(item -> {
+        binding.content.bottomNav.setOnItemReselectedListener(item -> {
             if (item.getItemId() == R.id.launcher_fragment) navController.popBackStack(R.id.launcher_fragment, false);
         });
         // The bottom bar only on its own screens (as in Zomdroid and RimDroid): elsewhere it would eat height.
         navController.addOnDestinationChangedListener((c, dest, args) -> {
-            boolean main = false;
-            for (int d : BOTTOM_NAV_DESTINATIONS) if (d == dest.getId()) main = true;
-            if ((binding.bottomNav.getVisibility() == View.VISIBLE) != main) {
-                binding.bottomNav.setVisibility(main ? View.VISIBLE : View.GONE);
-                binding.appbarLayout.requestApplyInsets();   // move the bottom inset to the bar or back
+            boolean main = binding.drawerLayout != null && isBottomTab(dest.getId());
+            if ((binding.content.bottomNav.getVisibility() == View.VISIBLE) != main) {
+                binding.content.bottomNav.setVisibility(main ? View.VISIBLE : View.GONE);
+                binding.content.getRoot().requestApplyInsets();   // move the bottom inset to the bar or back
             }
         });
         // Refresh the toolbar menu on navigation so the "+" (add instance) shows only on the main screen.
         navController.addOnDestinationChangedListener((c, dest, args) -> invalidateOptionsMenu());
 
-        binding.launcherNv.setNavigationItemSelectedListener(item -> {
-            binding.drawerLayout.close();
+        binding.sidePanel.launcherNv.setNavigationItemSelectedListener(item -> {
+            closeDrawer();
             int id = item.getItemId();
             if (id == R.id.action_settings) {
                 navController.navigate(R.id.action_app_settings);   // global app settings (theme); per-instance is via the card gear
@@ -150,6 +163,9 @@ public class LauncherActivity extends AppCompatActivity {
                 return true;
             } else if (id == R.id.action_multiplayer) {
                 navController.navigate(R.id.action_open_multiplayer);   // crossplay per instance
+                return true;
+            } else if (isBottomTab(id)) {
+                openBottomTab(id);
                 return true;
             } else if (id == R.id.action_bug_report) {
                 navController.navigate(R.id.action_open_bug_report);   // by email or to a file, one screen
@@ -201,13 +217,13 @@ public class LauncherActivity extends AppCompatActivity {
     /** The icon row in the drawer header: the wiki and the external links (icons, not menu rows). */
     private void wireHeaderLinks() {
         findViewById(R.id.link_wiki).setOnClickListener(v -> {
-            binding.drawerLayout.close();
+            closeDrawer();
             navController.navigate(R.id.action_open_wiki);
         });
-        findViewById(R.id.link_github).setOnClickListener(v -> { binding.drawerLayout.close(); checkForUpdates(); });
+        findViewById(R.id.link_github).setOnClickListener(v -> { closeDrawer(); checkForUpdates(); });
         findViewById(R.id.link_reddit).setOnClickListener(v -> openLink(R.string.url_reddit_sub));
-        findViewById(R.id.link_support).setOnClickListener(v -> { binding.drawerLayout.close(); showDonateDialog(); });
-        findViewById(R.id.link_syxdroid).setOnClickListener(v -> { binding.drawerLayout.close(); showSyxDroidDialog(); });
+        findViewById(R.id.link_support).setOnClickListener(v -> { closeDrawer(); showDonateDialog(); });
+        findViewById(R.id.link_syxdroid).setOnClickListener(v -> { closeDrawer(); showSyxDroidDialog(); });
     }
 
     /** Cross-promo dialog for SyxDroid (sibling launcher, same author). Link is clickable. */
@@ -233,7 +249,7 @@ public class LauncherActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.link_soon, Toast.LENGTH_SHORT).show();
             return;
         }
-        binding.drawerLayout.close();
+        closeDrawer();
         openUrl(url);
     }
 

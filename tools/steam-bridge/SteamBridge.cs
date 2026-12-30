@@ -30,6 +30,9 @@ static class Native
     const CallingConvention C = CallingConvention.Cdecl;
 
     [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr LoadLibraryW(string path);
+    [DllImport("kernel32")] public static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32")] public static extern bool GetConsoleMode(IntPtr console, out uint mode);
+    [DllImport("kernel32")] public static extern bool SetConsoleMode(IntPtr console, uint mode);
     [DllImport("winmm")] public static extern uint timeBeginPeriod(uint ms);
 
     [DllImport(D, CallingConvention = C)] [return: MarshalAs(UnmanagedType.I1)] public static extern bool SteamAPI_Init();
@@ -579,11 +582,15 @@ static class Program
         {
             if (args.Length > 0 && args[0] == "--session") return Serve(Code());
             Console.Title = "OxyDroid Steam Bridge";
+            // A click into the window would select text, and Windows stops the program while text is selected.
+            IntPtr input = Native.GetStdHandle(-10);
+            uint mode;
+            if (Native.GetConsoleMode(input, out mode)) Native.SetConsoleMode(input, (mode & ~0x40u) | 0x80);   // no quick edit
             string code = Code();
             FindSteamApi();   // says what is missing before anything is started
             Console.WriteLine("OxyDroid Steam Bridge");
             Console.WriteLine();
-            Console.WriteLine("Enter this in OxyDroid (side menu > Multiplayer > Steam on your PC):");
+            Console.WriteLine("Enter this in OxyDroid (side menu > Steam and multiplayer > Steam on your PC):");
             Console.WriteLine("  Address: " + string.Join("  or  ", Addresses()));
             Console.WriteLine("  Code:    " + code);
             Console.WriteLine();

@@ -66,6 +66,13 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/AppTheme">
+            <!-- Meta Quest: a wide window (1024x640dp is Meta's largest recommended size), not the
+                 narrow phone-shaped one it opens otherwise. Phones ignore this. -->
+            <layout
+                android:defaultWidth="1024dp"
+                android:defaultHeight="640dp"
+                android:minWidth="360dp"
+                android:minHeight="500dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

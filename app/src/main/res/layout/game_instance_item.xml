@@ -82,7 +82,7 @@
                     tools:text="Oxygen Not Included U60-764025" />
             </LinearLayout>
 
-            <!-- Overflow, settings, play: kept snug (40dp each), white on the picture. -->
+            <!-- Overflow and settings, white on the picture; play is the main button. -->
             <ImageButton
                 android:id="@+id/instance_item_more"
                 style="@style/AppTheme.ImageButton"
@@ -99,13 +99,16 @@
                 android:tint="#FFFFFF"
                 android:contentDescription="@string/nav_settings" />
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/instance_item_launch"
-                style="@style/AppTheme.ImageButton"
-                android:layout_width="40dp"
-                android:src="@drawable/mt_icon_play"
-                android:tint="#FFFFFF"
-                android:contentDescription="@string/launch" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minHeight="48dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/launch"
+                app:icon="@drawable/mt_icon_play" />
         </LinearLayout>
     </FrameLayout>
 </com.google.android.material.card.MaterialCardView>

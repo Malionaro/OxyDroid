@@ -405,7 +405,8 @@ public class NativeGameOverlay extends FrameLayout
     @Override public boolean onGenericMotion(View v, android.view.MotionEvent event) {
         if (PLAYER_HANDLES_INPUT) return false;
         if (gamepad != null && gamepad.onMotion(event)) return true;
-        return isMouse(event) && mouseMotion(event);
+        // Any pointer, not only a mouse: a Quest controller's ray hovers, and its stick scrolls.
+        return event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER) && mouseMotion(event);
     }
 
     // ------------------------------------------------------------------ physical mouse
@@ -433,6 +434,7 @@ public class NativeGameOverlay extends FrameLayout
 
     private int mouseButtonsDown;   // MotionEvent.BUTTON_* reported pressed
     private float hoverX = -1, hoverY = -1;   // the free pointer's last position
+    private float scrolled;   // part of a wheel notch still to send
 
     private boolean mouseMotion(android.view.MotionEvent e) {
         switch (e.getActionMasked()) {
@@ -448,9 +450,12 @@ public class NativeGameOverlay extends FrameLayout
                 return true;
             }
             case android.view.MotionEvent.ACTION_SCROLL: {
-                float v = e.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
                 controls.moveCursorTo(e.getX(), e.getY());
-                if (v != 0) InputSink.sendMouseScroll(0, v > 0 ? 1 : -1);
+                // Whole notches: a mouse wheel sends 1 at a time, a stick many small parts of one.
+                scrolled += e.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
+                int notches = (int) scrolled;
+                scrolled -= notches;
+                if (notches != 0) InputSink.sendMouseScroll(0, notches > 0 ? 1 : -1);
                 return true;
             }
             default:
